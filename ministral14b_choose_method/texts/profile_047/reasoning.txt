@@ -1,0 +1,537 @@
+Okay, I have a voting profile with 7 voters and 4 candidates. I need to choose a voting method to aggregate these votes and then apply it step by step to find the winner. I'll start by understanding the data and then think about which voting method to use.
+
+First, let's list out the votes clearly. Each list represents a voter's ranking of the candidates (1 to 4), where the number in position i is the rank that voter gives to candidate i (1 = most preferred, 4 = least preferred).
+
+Here are the votes:
+
+1. [3, 4, 2, 1] - This means voter 1 ranks candidate 1 as 3rd, candidate 2 as 4th (least preferred), candidate 3 as 2nd, and candidate 4 as 1st (most preferred).
+2. [2, 3, 1, 4] - Voter 2 ranks candidate 1 as 2nd, candidate 2 as 3rd, candidate 3 as 1st (most preferred), and candidate 4 as 4th.
+3. [2, 4, 1, 3] - Voter 3 ranks candidate 1 as 2nd, candidate 2 as 4th, candidate 3 as 1st (most preferred), and candidate 4 as 3rd.
+4. [2, 4, 3, 1] - Voter 4 ranks candidate 1 as 2nd, candidate 2 as 4th, candidate 3 as 3rd, and candidate 4 as 1st (most preferred).
+5. [1, 4, 3, 2] - Voter 5 ranks candidate 1 as 1st (most preferred), candidate 2 as 4th, candidate 3 as 3rd, and candidate 4 as 2nd.
+6. [3, 2, 4, 1] - Voter 6 ranks candidate 1 as 3rd, candidate 2 as 2nd, candidate 3 as 4th, and candidate 4 as 1st (most preferred).
+7. [4, 3, 1, 2] - Voter 7 ranks candidate 1 as 4th (least preferred), candidate 2 as 3rd, candidate 3 as 1st (most preferred), and candidate 4 as 2nd.
+
+Now, I need to choose a voting method. There are several common ones like Plurality, Borda Count, Instant-Runoff Voting (IRV), etc. I need to pick one that seems appropriate for this scenario.
+
+Let's consider the options:
+
+1. **Plurality**: This method counts the number of first-choice votes each candidate receives. The candidate with the most first-choice votes wins.
+   - Pros: Simple and easy to understand.
+   - Cons: Doesn't consider the full ranking of voters, can lead to situations where a candidate wins without being the Condorcet winner.
+
+2. **Borda Count**: This method assigns points based on ranks. For example, in a 4-candidate race, the first choice gets 3 points, second gets 2, third gets 1, and fourth gets 0. The candidate with the most points wins.
+   - Pros: Considers the full ranking of candidates, more nuanced than plurality.
+   - Cons: Can be complex if not familiar with the method.
+
+3. **Instant-Runoff Voting (IRV)**: Also known as the alternative vote. It conducts a series of rounds where in each round, if no candidate has a majority, the candidate with the fewest votes is eliminated, and their votes are redistributed based on voters' next preferences.
+   - Pros: Considers the full ranking, can avoid plurality's issues by ensuring the winner has majority support in some round.
+   - Cons: More complex to implement, especially with many candidates or voters.
+
+Given that we have 7 voters and 4 candidates, any of these methods could work, but I think Borda Count might be a good choice here because it takes into account the full ranking of each voter, which provides a more nuanced aggregation than just counting first preferences. It's also straightforward to implement in this context.
+
+Let me proceed with Borda Count.
+
+**Borda Count Method Overview**:
+- Each voter ranks all candidates from 1 (most preferred) to n (least preferred), where n is the number of candidates.
+- For each candidate, sum the points they receive across all voters. The points are calculated as (n - rank + 1). For example, in a 4-candidate race, the first choice gets 4 - 1 + 1 = 4 points, second choice gets 4 - 2 + 1 = 3 points, and so on, with the last choice getting 1 point.
+- Wait, no. Actually, in the standard Borda count, the most preferred candidate gets n points, the second gets n-1, ..., the least preferred gets 1 point. So for 4 candidates, the first choice gets 4 points, second gets 3, third gets 2, and fourth gets 1.
+
+Wait, let me double-check the scoring. Typically, for m candidates, the highest rank (1st place) gets m points, the second gets m-1, ..., the lowest gets 1 point. So in this case, with 4 candidates, the scoring is:
+- 1st place: 4 points
+- 2nd place: 3 points
+- 3rd place: 2 points
+- 4th place: 1 point
+
+But in the problem statement, it says: "The number in position i is the rank that voter gives to candidate i (1 = most preferred)." So, if a voter's preference is [3, 4, 2, 1], that means:
+- Candidate 1 is ranked 3rd (so gets 4 - 3 + 1 = 2 points? Wait, no, in Borda count, the rank position corresponds to the points. If rank 1 (most preferred) gets 4 points, rank 2 gets 3, rank 3 gets 2, and rank 4 gets 1.
+
+Wait, let's clarify the Borda count scoring. The standard Borda count assigns points based on the rank as follows: if there are m candidates, the first choice gets m points, second gets m-1, ..., last gets 1 point. So for 4 candidates, the points are 4, 3, 2, 1 for ranks 1, 2, 3, 4 respectively.
+
+But in the problem, the rank given to candidate i is such that 1 is most preferred. So if a voter ranks candidate 1 as 3rd (i.e., rank=3), that means candidate 1 is the 3rd choice, so they get (4 - 3 + 1) = 2 points? Wait, no, the standard is that rank 1 gets m points, rank 2 gets m-1, ..., rank m gets 1 point. So if a candidate is ranked k-th by a voter, they get (m - k + 1) points? Wait, no, if rank 1 gets m points, rank 2 gets m-1, ..., rank m gets 1 point, then the points for rank k is (m - k + 1)? Let's see:
+
+For m=4:
+- rank 1: 4 points (m - 1 + 1 = 4)
+- rank 2: 3 points (m - 2 + 1 = 3)
+- rank 3: 2 points (m - 3 + 1 = 2)
+- rank 4: 1 point (m - 4 + 1 = 1)
+
+So the formula is: points = (m - rank + 1)? Wait, no, if rank is 1, points = 4, so it's m - rank + 1? Wait, 4 - 1 + 1 = 4, which matches. 4 - 2 + 1 = 3, which matches, etc. So yes, points for a rank k is (m - k + 1), where m is the number of candidates (here, m=4).
+
+Wait, no, actually, the standard is that the first choice gets m points, second m-1, ..., last gets 1. So if a candidate is ranked k-th (where k=1 is most preferred), they get (m - k + 1) points? Wait, no, if k=1, they get m points, so it's m - (k - 1) = m - k + 1. For m=4:
+- k=1: 4 - 1 + 1 = 4
+- k=2: 4 - 2 + 1 = 3
+- k=3: 4 - 3 + 1 = 2
+- k=4: 4 - 4 + 1 = 1
+
+Yes, that's correct. So for each voter, for each candidate, if the candidate is ranked k-th by that voter, they get (4 - k + 1) = (5 - k) points.
+
+So for a voter's preference list [a, b, c, d], where a is the rank of candidate 1, b is rank of candidate 2, etc., the points for candidate 1 is (5 - a), candidate 2 is (5 - b), etc.
+
+Now, let's calculate the total points for each candidate across all 7 voters.
+
+Let's go through each voter one by one and calculate their points for each candidate.
+
+**Voter 1: [3, 4, 2, 1]**
+This means:
+- Candidate 1 is ranked 3rd: points = 5 - 3 = 2
+- Candidate 2 is ranked 4th: points = 5 - 4 = 1
+- Candidate 3 is ranked 2nd: points = 5 - 2 = 3
+- Candidate 4 is ranked 1st: points = 5 - 1 = 4
+
+So Voter 1's points:
+- C1: 2
+- C2: 1
+- C3: 3
+- C4: 4
+
+**Voter 2: [2, 3, 1, 4]**
+- Candidate 1 is ranked 2nd: 5 - 2 = 3
+- Candidate 2 is ranked 3rd: 5 - 3 = 2
+- Candidate 3 is ranked 1st: 5 - 1 = 4
+- Candidate 4 is ranked 4th: 5 - 4 = 1
+
+Points:
+- C1: 3
+- C2: 2
+- C3: 4
+- C4: 1
+
+**Voter 3: [2, 4, 1, 3]**
+- Candidate 1 is ranked 2nd: 5 - 2 = 3
+- Candidate 2 is ranked 4th: 5 - 4 = 1
+- Candidate 3 is ranked 1st: 5 - 1 = 4
+- Candidate 4 is ranked 3rd: 5 - 3 = 2
+
+Points:
+- C1: 3
+- C2: 1
+- C3: 4
+- C4: 2
+
+**Voter 4: [2, 4, 3, 1]**
+- Candidate 1 is ranked 2nd: 5 - 2 = 3
+- Candidate 2 is ranked 4th: 5 - 4 = 1
+- Candidate 3 is ranked 3rd: 5 - 3 = 2
+- Candidate 4 is ranked 1st: 5 - 1 = 4
+
+Points:
+- C1: 3
+- C2: 1
+- C3: 2
+- C4: 4
+
+**Voter 5: [1, 4, 3, 2]**
+- Candidate 1 is ranked 1st: 5 - 1 = 4
+- Candidate 2 is ranked 4th: 5 - 4 = 1
+- Candidate 3 is ranked 3rd: 5 - 3 = 2
+- Candidate 4 is ranked 2nd: 5 - 2 = 3
+
+Points:
+- C1: 4
+- C2: 1
+- C3: 2
+- C4: 3
+
+**Voter 6: [3, 2, 4, 1]**
+- Candidate 1 is ranked 3rd: 5 - 3 = 2
+- Candidate 2 is ranked 2nd: 5 - 2 = 3
+- Candidate 3 is ranked 4th: 5 - 4 = 1
+- Candidate 4 is ranked 1st: 5 - 1 = 4
+
+Points:
+- C1: 2
+- C2: 3
+- C3: 1
+- C4: 4
+
+**Voter 7: [4, 3, 1, 2]**
+- Candidate 1 is ranked 4th: 5 - 4 = 1
+- Candidate 2 is ranked 3rd: 5 - 3 = 2
+- Candidate 3 is ranked 1st: 5 - 1 = 4
+- Candidate 4 is ranked 2nd: 5 - 2 = 3
+
+Points:
+- C1: 1
+- C2: 2
+- C3: 4
+- C4: 3
+
+Now, let's sum up the points for each candidate across all voters.
+
+**Candidate 1:**
+- Voter 1: 2
+- Voter 2: 3
+- Voter 3: 3
+- Voter 4: 3
+- Voter 5: 4
+- Voter 6: 2
+- Voter 7: 1
+Total: 2 + 3 + 3 + 3 + 4 + 2 + 1 = 18
+
+**Candidate 2:**
+- Voter 1: 1
+- Voter 2: 2
+- Voter 3: 1
+- Voter 4: 1
+- Voter 5: 1
+- Voter 6: 3
+- Voter 7: 2
+Total: 1 + 2 + 1 + 1 + 1 + 3 + 2 = 11
+
+**Candidate 3:**
+- Voter 1: 3
+- Voter 2: 4
+- Voter 3: 4
+- Voter 4: 2
+- Voter 5: 2
+- Voter 6: 1
+- Voter 7: 4
+Total: 3 + 4 + 4 + 2 + 2 + 1 + 4 = 20
+
+**Candidate 4:**
+- Voter 1: 4
+- Voter 2: 1
+- Voter 3: 2
+- Voter 4: 4
+- Voter 5: 3
+- Voter 6: 4
+- Voter 7: 3
+Total: 4 + 1 + 2 + 4 + 3 + 4 + 3 = 21
+
+Wait, let me double-check these totals to ensure no mistakes.
+
+**Candidate 1:**
+2 (V1) + 3 (V2) = 5
+5 + 3 (V3) = 8
+8 + 3 (V4) = 11
+11 + 4 (V5) = 15
+15 + 2 (V6) = 17
+17 + 1 (V7) = 18 ✔
+
+**Candidate 2:**
+1 (V1) + 2 (V2) = 3
+3 + 1 (V3) = 4
+4 + 1 (V4) = 5
+5 + 1 (V5) = 6
+6 + 3 (V6) = 9
+9 + 2 (V7) = 11 ✔
+
+**Candidate 3:**
+3 (V1) + 4 (V2) = 7
+7 + 4 (V3) = 11
+11 + 2 (V4) = 13
+13 + 2 (V5) = 15
+15 + 1 (V6) = 16
+16 + 4 (V7) = 20 ✔
+
+**Candidate 4:**
+4 (V1) + 1 (V2) = 5
+5 + 2 (V3) = 7
+7 + 4 (V4) = 11
+11 + 3 (V5) = 14
+14 + 4 (V6) = 18
+18 + 3 (V7) = 21 ✔
+
+So the totals are:
+- Candidate 1: 18 points
+- Candidate 2: 11 points
+- Candidate 3: 20 points
+- Candidate 4: 21 points
+
+Now, the candidate with the highest total points is the winner. Here, Candidate 4 has the highest total with 21 points, followed by Candidate 3 with 20, Candidate 1 with 18, and Candidate 2 with 11.
+
+Therefore, the winner using the Borda Count method is Candidate 4.
+
+But before finalizing, let me think if Borda Count is indeed the best method for this scenario. Another common method is Plurality, which simply counts the number of first-choice votes. Let's see what that would give for comparison.
+
+**Plurality Method**:
+Count how many times each candidate is ranked 1st (most preferred) by the voters.
+
+Let's look at each voter's first choice (the candidate they ranked 1st, i.e., with rank=1):
+
+1. [3, 4, 2, 1] - Candidate 4 is ranked 1st (since rank=1 is most preferred, and the last number is rank of candidate 4, which is 1)
+Wait, the list is [rank of candidate 1, rank of candidate 2, rank of candidate 3, rank of candidate 4]. So if a voter's list is [a, b, c, d], then:
+- candidate 1 is ranked a
+- candidate 2 is ranked b
+- candidate 3 is ranked c
+- candidate 4 is ranked d
+
+So the candidate with rank=1 in their position is the first choice. So for Voter 1: [3, 4, 2, 1], so candidate 4 is ranked 1st (most preferred).
+Similarly for others:
+
+Let's list the first choice for each voter:
+
+1. [3, 4, 2, 1] - candidate 4 is ranked 1st (since d=1)
+2. [2, 3, 1, 4] - candidate 3 is ranked 1st (since c=1)
+3. [2, 4, 1, 3] - candidate 3 is ranked 1st (since c=1)
+4. [2, 4, 3, 1] - candidate 4 is ranked 1st (since d=1)
+5. [1, 4, 3, 2] - candidate 1 is ranked 1st (since a=1)
+6. [3, 2, 4, 1] - candidate 4 is ranked 1st (since d=1)
+7. [4, 3, 1, 2] - candidate 3 is ranked 1st (since c=1)
+
+So first choices:
+1. Candidate 4
+2. Candidate 3
+3. Candidate 3
+4. Candidate 4
+5. Candidate 1
+6. Candidate 4
+7. Candidate 3
+
+Now count the number of first choices for each candidate:
+- Candidate 1: 1 vote (from voter 5)
+- Candidate 2: 0 votes (no one ranked them 1st)
+- Candidate 3: 3 votes (voters 2, 3, 7)
+- Candidate 4: 3 votes (voters 1, 4, 6)
+
+In case of a tie between Candidate 3 and Candidate 4, both with 3 first-choice votes, we might need a tie-breaking rule. Common tie-breakers include:
+- Random selection
+- Candidate with the most second-choice votes among the tied candidates
+- Eliminate one and redistribute, but that's more like IRV.
+
+But in pure Plurality, if there's a tie, there might be no winner or a random winner is chosen. Since the problem asks for a winner, and Plurality here results in a tie between 3 and 4, it might not be the best choice since it doesn't always produce a clear winner.
+
+Borda Count, on the other hand, gave us a clear winner (Candidate 4 with 21 points), so it seems more appropriate here since it avoids ties by considering all ranks, not just the first choice.
+
+Another method is Instant-Runoff Voting (IRV), which is also known as the alternative vote. Let's briefly consider that as well, to see if it gives a different result.
+
+**Instant-Runoff Voting (IRV) Method**:
+1. First, count the first-choice votes for each candidate.
+2. If any candidate has more than 50% of the votes (i.e., more than 3.5, so at least 4 out of 7 here), they win.
+3. If no one has a majority, eliminate the candidate with the fewest first-choice votes (if there's a tie, perhaps eliminate one at random or by another criterion).
+4. Redistribute the votes of the eliminated candidate to the next choice on their ballot (i.e., voters who had the eliminated candidate as their first choice now give their vote to their next preferred candidate who hasn't been eliminated).
+5. Repeat the process until one candidate has a majority.
+
+Let's apply IRV to see what happens.
+
+**First Round:**
+First-choice counts:
+- Candidate 1: 1 (voter 5)
+- Candidate 2: 0
+- Candidate 3: 3 (voters 2, 3, 7)
+- Candidate 4: 3 (voters 1, 4, 6)
+
+No candidate has a majority (which would be at least 4 votes out of 7). The counts for Candidate 1 is 1, Candidate 2 is 0, Candidate 3 is 3, Candidate 4 is 3.
+
+We need to eliminate the candidate with the fewest first-choice votes. Here, Candidate 2 has 0, and Candidate 1 has 1. So Candidate 2 is eliminated (since 0 < 1).
+
+Now, we redistribute the votes of voters who had Candidate 2 as their first choice. But looking at the first-choice counts, only Candidate 1 and 3,4 had first-choice votes, and Candidate 2 had 0, so no one had Candidate 2 as their first choice. Therefore, no votes are redistributed in this step (since no one voted for Candidate 2 in the first round), and the counts remain the same.
+
+Wait, that doesn't make sense because if no one voted for Candidate 2, then eliminating them doesn't change the counts. Maybe the rule is to eliminate the candidate(s) with the fewest votes, and if there's a tie, eliminate one (or all if tied at zero). Here, Candidate 2 has 0, and Candidate 1 has 1, so only Candidate 2 is eliminated (since they have fewer votes than others).
+
+But since no one voted for Candidate 2, eliminating them doesn't affect the counts. So we proceed to the next round with the remaining candidates: 1, 3, 4.
+
+But the counts are still:
+- Candidate 1: 1
+- Candidate 3: 3
+- Candidate 4: 3
+
+No majority yet (needed is at least 4 out of 7). Now, we need to eliminate the candidate with the fewest votes, which is Candidate 1 with 1 vote. So eliminate Candidate 1.
+
+Now, redistribute the votes of voters who had Candidate 1 as their first choice. Only voter 5 had Candidate 1 as their first choice. Voter 5's preference is [1, 4, 3, 2]. So their next choice after Candidate 1 is Candidate 4 (since the list is [rank of C1, rank of C2, rank of C3, rank of C4] = [1, 4, 3, 2], meaning:
+- C1 is ranked 1st (most preferred, which is why they got the vote)
+- C2 is ranked 4th (least preferred)
+- C3 is ranked 3rd
+- C4 is ranked 2nd
+
+Wait, no. The list is [rank of C1, rank of C2, rank of C3, rank of C4], where rank=1 is most preferred. So for voter 5: [1, 4, 3, 2], meaning:
+- C1 is ranked 1st (most preferred)
+- C2 is ranked 4th (least preferred)
+- C3 is ranked 3rd
+- C4 is ranked 2nd
+
+So if Candidate 1 is eliminated, voter 5's next choice is the candidate they ranked next after 1, which is C4 (since C1 is 1st, and C4 is ranked 2nd in their preference). Wait, no: the ranks are:
+- C1: rank 1 (most preferred)
+- C2: rank 4 (least preferred)
+- C3: rank 3
+- C4: rank 2
+
+So the order of preference is: C1 (1st), then C4 (rank 2), then C3 (rank 3), then C2 (rank 4).
+
+So if Candidate 1 is eliminated, voter 5's next choice is C4.
+
+So we take the 1 vote from Candidate 1 and add it to Candidate 4.
+
+New counts after eliminating Candidate 1 and redistributing voter 5's vote:
+- Candidate 1: 0 (eliminated)
+- Candidate 3: 3
+- Candidate 4: 3 + 1 = 4
+
+Now, Candidate 4 has 4 votes out of 7, which is a majority (since 4 > 3.5). So Candidate 4 wins in this round.
+
+So in IRV, the winner is also Candidate 4.
+
+Interestingly, both Borda Count and IRV give Candidate 4 as the winner here. Plurality would have given a tie between 3 and 4, so it's less suitable in this case since it doesn't always produce a clear winner.
+
+Therefore, I think Borda Count is a good choice here because it:
+1. Considers all ranks, not just first choices, leading to a more nuanced result.
+2. Avoids ties by aggregating all preference information.
+3. Is straightforward to implement in this context.
+
+Let me double-check the Borda Count calculations to ensure no mistakes were made earlier.
+
+Recalculating Borda Count totals:
+
+**Candidate 1:**
+- V1: rank 3 → 5 - 3 = 2
+- V2: rank 2 → 5 - 2 = 3
+- V3: rank 2 → 3
+- V4: rank 2 → 3
+- V5: rank 1 → 4
+- V6: rank 3 → 2
+- V7: rank 4 → 1
+Total: 2 + 3 + 3 + 3 + 4 + 2 + 1 = 18 ✔
+
+**Candidate 2:**
+- V1: rank 4 → 1
+- V2: rank 3 → 2
+- V3: rank 4 → 1
+- V4: rank 4 → 1
+- V5: rank 4 → 1
+- V6: rank 2 → 3
+- V7: rank 3 → 2
+Total: 1 + 2 + 1 + 1 + 1 + 3 + 2 = 11 ✔
+
+**Candidate 3:**
+- V1: rank 2 → 3
+- V2: rank 1 → 4
+- V3: rank 1 → 4
+- V4: rank 3 → 2
+- V5: rank 3 → 2
+- V6: rank 4 → 1
+- V7: rank 1 → 4
+Total: 3 + 4 + 4 + 2 + 2 + 1 + 4 = 20 ✔
+
+**Candidate 4:**
+- V1: rank 1 → 4
+- V2: rank 4 → 1
+- V3: rank 3 → 2
+- V4: rank 1 → 4
+- V5: rank 2 → 3
+- V6: rank 1 → 4
+- V7: rank 2 → 3
+Total: 4 + 1 + 2 + 4 + 3 + 4 + 3 = 21 ✔
+
+The calculations seem correct. Candidate 4 has the highest total with 21 points.
+
+Now, let me summarize the steps for Borda Count and then present the final answer.
+
+**Step-by-Step Application of Borda Count:**
+
+1. **Understand the scoring**: With 4 candidates, the points awarded for each rank are as follows:
+   - 1st place (rank 1): 4 points
+   - 2nd place (rank 2): 3 points
+   - 3rd place (rank 3): 2 points
+   - 4th place (rank 4): 1 point
+
+2. **Calculate points for each voter**:
+   - For each voter, for each candidate, if the candidate is ranked k-th, they get (5 - k) points (since m=4, points = m - k + 1 = 5 - k).
+
+   Let's list out the points for each voter:
+
+   - **Voter 1: [3, 4, 2, 1]**
+     - C1: rank 3 → 5 - 3 = 2
+     - C2: rank 4 → 5 - 4 = 1
+     - C3: rank 2 → 5 - 2 = 3
+     - C4: rank 1 → 5 - 1 = 4
+     - Points: C1=2, C2=1, C3=3, C4=4
+
+   - **Voter 2: [2, 3, 1, 4]**
+     - C1: rank 2 → 3
+     - C2: rank 3 → 2
+     - C3: rank 1 → 4
+     - C4: rank 4 → 1
+     - Points: C1=3, C2=2, C3=4, C4=1
+
+   - **Voter 3: [2, 4, 1, 3]**
+     - C1: rank 2 → 3
+     - C2: rank 4 → 1
+     - C3: rank 1 → 4
+     - C4: rank 3 → 2
+     - Points: C1=3, C2=1, C3=4, C4=2
+
+   - **Voter 4: [2, 4, 3, 1]**
+     - C1: rank 2 → 3
+     - C2: rank 4 → 1
+     - C3: rank 3 → 2
+     - C4: rank 1 → 4
+     - Points: C1=3, C2=1, C3=2, C4=4
+
+   - **Voter 5: [1, 4, 3, 2]**
+     - C1: rank 1 → 4
+     - C2: rank 4 → 1
+     - C3: rank 3 → 2
+     - C4: rank 2 → 3
+     - Points: C1=4, C2=1, C3=2, C4=3
+
+   - **Voter 6: [3, 2, 4, 1]**
+     - C1: rank 3 → 2
+     - C2: rank 2 → 3
+     - C3: rank 4 → 1
+     - C4: rank 1 → 4
+     - Points: C1=2, C2=3, C3=1, C4=4
+
+   - **Voter 7: [4, 3, 1, 2]**
+     - C1: rank 4 → 1
+     - C2: rank 3 → 2
+     - C3: rank 1 → 4
+     - C4: rank 2 → 3
+     - Points: C1=1, C2=2, C3=4, C4=3
+
+3. **Sum the points for each candidate across all voters**:
+   - **Candidate 1**:
+     - V1: 2
+     - V2: 3
+     - V3: 3
+     - V4: 3
+     - V5: 4
+     - V6: 2
+     - V7: 1
+     - Total: 2 + 3 + 3 + 3 + 4 + 2 + 1 = 18
+
+   - **Candidate 2**:
+     - V1: 1
+     - V2: 2
+     - V3: 1
+     - V4: 1
+     - V5: 1
+     - V6: 3
+     - V7: 2
+     - Total: 1 + 2 + 1 + 1 + 1 + 3 + 2 = 11
+
+   - **Candidate 3**:
+     - V1: 3
+     - V2: 4
+     - V3: 4
+     - V4: 2
+     - V5: 2
+     - V6: 1
+     - V7: 4
+     - Total: 3 + 4 + 4 + 2 + 2 + 1 + 4 = 20
+
+   - **Candidate 4**:
+     - V1: 4
+     - V2: 1
+     - V3: 2
+     - V4: 4
+     - V5: 3
+     - V6: 4
+     - V7: 3
+     - Total: 4 + 1 + 2 + 4 + 3 + 4 + 3 = 21
+
+4. **Determine the winner**:
+   - The candidate with the highest total points is the winner.
+   - Totals:
+     - Candidate 1: 18
+     - Candidate 2: 11
+     - Candidate 3: 20
+     - Candidate 4: 21
+   - Winner: Candidate 4 with 21 points.
+
+**Why Borda Count?**
+- It considers all ranks, not just first choices, leading to a more comprehensive evaluation of voter preferences.
+- It avoids ties that can occur with methods like Plurality, which only consider first-choice votes.
+- It is a well-established method that provides a clear winner based on cumulative preference information.
+
+Now, I'll format the response with the method and winner at the end.
