@@ -1,0 +1,256 @@
+The problem: We have 7 voters, 4 candidates. Each voter gives a ranking via a list where position i is rank of candidate i. So a ranking list can be thought as a permutation of {1,2,3,4} indicating each candidate's rank (1 best, 4 worst). Vote is like that.
+
+We need to modify exactly one voter’s ballot by rearranging their ranking arbitrarily (any permutation) while other ballots remain the same. Then under instant runoff rule (IRV), the winner must be a different candidate (i.e., not candidate 1; since currently winner is candidate 1). So we need to find a modifications to cause candidate maybe 2, 3, or 4 to win.
+
+Goal: find any such single ballot change.
+
+We need to compute current winner and see details. Let's compute for the given profile.
+
+Define voters:
+
+V1: [1,4,3,2]
+Interpretation: rank of candidate1 =1, candidate2=4, candidate3=3, candidate4=2. So the voter's ordering from most to least: candidate 1 (rank1), then candidate 4 (rank2), then candidate 3, then candidate2.
+
+Thus V1's top candidate: candidate1.
+
+V2: [2,3,1,4] => ranking: candidate3 is rank1, candidate1 rank2, candidate2 rank3, candidate4 rank4. So top is candidate3.
+
+V3: [1,2,4,3] => top candidate1.
+
+V4: same as V3: top candidate1.
+
+V5: [3,4,2,1] => candidate4 is rank1 (since rank 1), candidate3 rank2, candidate1 rank3, candidate2 rank4. So top is candidate4.
+
+V6: [4,2,3,1] => candidate4 rank1? Actually rank1 = element value 1 at candidate4 equals 1 indicates candidate4 is top? Wait list positions: candidate1 rank4, candidate2 rank2, candidate3 rank3, candidate4 rank1. So top candidate4.
+
+V7: [3,2,1,4] => candidate3 rank1? Wait candidate1 rank3, candidate2 rank2, candidate3 rank1, candidate4 rank4. So top is candidate3.
+
+Thus initial first round count for each candidate:
+
+- Candidate1: V1, V3, V4 = 3 votes.
+- Candidate2: none? no one has rank1 directly for candidate2. Let's double-check: any ballot where candidate2 rank=1? Voter list shows no 1 for candidate2. So zero.
+- Candidate3: V2 and V7 = 2 votes.
+- Candidate4: V5 and V6 = 2 votes.
+
+We have total 7 votes, majority > 3.5 i.e., at least 4 votes needed.
+
+Candidate1 has 3, not majority.
+
+Now eliminate candidate with fewest votes (lowest number among ties): Candidate2 has 0, which is lowest; candidate2 eliminated.
+
+Now reallocate votes of those who had eliminated candidate as top. Since candidate2 had 0 top, no reallocation.
+
+Now we have 3 candidates left: 1,3,4.
+
+Now each voter chooses highest-ranked remaining (i.e., among candidates still in the race). That is effectively same as original top unless that top candidate was eliminated. Since candidate2 eliminated, none of the voters had candidate2 as top, so everything unchanged. So vote counts remain same:
+
+Candidate1: 3, Candidate3:2, Candidate4:2.
+
+Now fewest votes: candidate3 and candidate4 both have 2. Tie broken by lowest-numbered? Actually rule says eliminate the remaining candidate with the fewest votes (if several tie for fewest, eliminate the lowest-numbered of them). So among tied lowest (2 votes each), eliminate candidate3 (lowest number). So eliminate candidate3.
+
+Now reallocate votes of voters whose top among remaining was candidate3 (i.e., originally top). V2 and V7 had candidate3 top. Now candidate3 eliminated; need to find each Voter’s next highest-ranked candidate among remaining candidates {1,4}.
+
+Let's get each voter's ranking to reassign:
+
+- V2's ranking: [2,3,1,4], meaning candidate1 rank2, c2 rank3, c3 rank1, c4 rank4. Among remaining candidates {1,4}, which is ranked higher (lower rank number)? Candidate1 rank2 vs candidate4 rank4. So V2 transfers to candidate1.
+
+- V7's ranking: [3,2,1,4], candidate1 rank3, c2 rank2, c3 rank1, c4 rank4. Among remaining {1,4}, candidate1 rank3 vs candidate4 rank4 => candidate1 is higher. So V7 transfers to candidate1.
+
+Now final votes:
+
+Candidate1: gets original 3 + V2 + V7 = 5 votes. Candidate4: remains with 2 votes (V5, V6). Candidate1 has > half (5 > 3.5) thus winner is candidate1. So indeed current winner is candidate1.
+
+Goal: Change a single voter's ballot (by rearranging their ranking arbitrarily) so that a DIFFERENT candidate wins (i.e., 2,3, or 4). We need to find a voter to modify.
+
+We must produce new ballot list (ranks for 1..4) for that voter, in same format (list of ranks). All other ballots stay unchanged.
+
+We need to simulate IRV after change. Since there are only 7 voters, we can manually explore.
+
+We want the eventual winner not be candidate1. Options: Candidate2 currently eliminated first with zero votes. So making candidate2 get some votes could influence elimination order and potentially lead to candidate2 winning or cause candidate1 to be eliminated later. However candidate2 needs to survive elimination by beating others. Since candidate2 currently has zero top votes, we could modify a ballot to give candidate2 rank1, i.e., to get candidate2 some initial votes and maybe survive to final.
+
+Alternatively, we could manipulate other votes to cause candidate3 or candidate4 to win.
+
+Given that candidate1 currently has 3 first-place votes. If we can shift one of those first-place votes to another candidate, candidate1 would have 2, maybe not enough to beat others. But we have to consider elimination order.
+
+Goal: find a minimal change (single ballot). Could be easiest to change voter who currently supports candidate1 (V1, V3, V4) by moving their top preference away from candidate1, thereby reducing candidate1's first-round votes.
+
+We need to consider all voters and see which modifications could cause a different winner.
+
+We can treat the IRV process.
+
+We need to try candidate decisions for each voter. Aim to have other candidate win.
+
+Because candidate2 currently has no support; if we make candidate2 survive to later rounds, they could eventually win if they gather enough transferred votes. However they will need more than half of final votes (i.e., at least 4). That may be tough with only one ballot changed unless we also shift subsequent transfers. But possible if we modify voting such that candidate2 receives some transfers due to elimination of others, and candidate1 doesn't get them, maybe candidate2 can surpass.
+
+Alternatively, cause candidate1 to be eliminated early and let candidate4 win. That may be easier if we reduce candidate1's votes to < candidate3 or candidate4, and cause candidate1 to be eliminated as one of the low-vote candidates.
+
+Since candidate1 has 3 first-round votes, candidate3 and candidate4 each have 2, candidate2 has 0. If we gave candidate2 at least 1 first preference, candidate2 would have 1, still lowest (0?). Actually candidate2 could become the new lowest or tie. If we give candidate2 two first preferences, then candidate1 would have maybe 2, candidate2 2, candidate3 2, candidate4 2? If adjust accordingly. But we can only change one ballot. So candidate2 can get at most one first vote from that changed ballot. Then first round: candidate1 would have maybe 2 (if we changed a voter from candidate1 to something else). Candidate2 would have 1. Candidate3=2 or maybe 2. Candidate4=2. Then lowest votes are candidate2 (1). So candidate2 eliminated. So candidate2 cannot survive.
+
+Therefore to get a candidate other than 1 to win, best to cause candidate4 or candidate3 to win after elimination of candidate1 or by not having candidate1 get majority.
+
+If we shift one of candidate1's first preferences to candidate3 or candidate4, candidate1's first-round votes becomes 2; candidate3 becomes 3 (if we shift from candidate1 to candidate3)? Let's compute possibilities.
+
+Current first preferences: C1:3, C3:2, C4:2.
+
+Cancelling candidate2 due to 0 votes.
+
+In first round elimination step: they eliminate candidate2 (0). Then tie between candidate3 and 4 (2 each), eliminates candidate3 (lowest number). So candidate3 is eliminated before candidate1. Candidate4 remains and candidate1 emerges winner. That is due to candidate3's elimination giving transfer of 2 votes to candidate1, resulting candidate1 achieving 5.
+
+If we could alter something such that candidate4 eliminates candidate3 earlier? Actually candidate4 will still remain, but we could cause candidate1 to be eliminated after candidate4 and candidate3 elimination shift votes maybe to candidate4 from candidate1's supporters? Or get candidate3 to have more votes than candidate4, resulting candidate4 being eliminated to transfer to candidate1? Wait we want winner not candidate1. Candidate1 currently gets transferred votes from elimination of candidate3 (2 votes). If we can eliminate candidate3 later or not at all, candidate1 may not get those votes.
+
+We could aim for candidate4 to win: To win, candidate4 must survive to final and get >=4 votes after final round.
+
+Let's think.
+
+One approach: Change a ballot such that candidate1's top votes drop from 3 to 2 (by moving one of those votes to candidate4, perhaps). Then after elimination of candidate2 (0), we have C1:2, C3:2, C4:? If we changed from candidate1 to candidate4, candidate4 becomes 3 (it had originally 2). So counts: C1=2, C3=2, C4=3.
+
+Now elimination of the lowest: tie C1 and C3 each with 2; per rule eliminate lowest-numbered candidate among ties for fewest votes. So candidate1 would be eliminated (since its number is 1 < 3). That would cause reallocation of its 2 votes to their next preference (which could be candidate4 maybe). If we could adjust such that some of those votes go to candidate4, candidate4 could become winner. This seems plausible.
+
+Thus we need to change a ballot to shift a first preference from candidate1 to candidate4, and ensure that when candidate1 is eliminated, its votes transfer to candidate4 (or at least enough to get to majority). Provide final winner candidate4.
+
+Let's try to find a voter currently voting candidate1 as top: V1, V3, V4. Changing any one of those to rank candidate4 first, maybe with some retention of maybe candidate1 later.
+
+But careful: If we change that voter's ranking arbitrarily, we need to consider reallocation of that voter's top. And the subsequent preferences matter because in later rounds if their original first (candidate1) was still present, they'd vote for candidate1; but if candidate1 eliminated later, they'd go to their next highest remaining.
+
+Thus we need to analyze potential new ballots for each possible voter.
+
+Which voter to modify? Could be simplest: Change Voter1's ballot (currently [1,4,3,2]) to make candidate4 top. We also need to design ranking of others arbitrarily.
+
+But we need not just change top rank; we could also adjust ranking to ensure the transferred votes from candidate1 go to candidate4. That is, at later stage, when candidate1 is eliminated, the votes that were originally for candidate1 (including possibly the new one if we change from candidate1 to candidate4? Actually after change, candidate1 might have less votes; the changed ballot's top is candidate4, so candidate1's total first-round votes become 2 (instead of 3). Those 2 voters (V3 and V4 or whichever remain) that have candidate1 top and also candidate1 will be eliminated later. Their second preferences may be candidate4 if we set them suitably.
+
+But note V3 and V4 originally have ranking [1,2,4,3] (same). That is candidate1 rank1, candidate2 rank2, candidate4 rank3, candidate3 rank4. So after candidate1 is eliminated, they would go to candidate2 (rank2) first among remaining ones; but candidate2 has been eliminated initially (as 0 top). Actually we need to see the entire elimination order, because candidate2 will be eliminated first (0 votes). So after candidate2 eliminated, the remaining candidates are 1,3,4. Then if candidate1 eliminated before candidate3 or 4? In the scenario we propose (C1=2, C4=3, C3=2), after eliminating candidate2, we have C1=2, C3=2, C4=3. The lowest among these is tie C1 and C3 (2). Eliminate the lowest-numbered: candidate1. So candidate1 eliminated. At that point, the ballots whose top was candidate1 (two votes from V3 and V4, plus maybe some from others who might have candidate1 top later) will be transferred. V3 and V4's next highest-ranked among the remaining candidates (c3 and c4) after candidate1 and candidate2 eliminated. Let's examine V3's ranking: candidate1 rank1, candidate2 rank2, candidate4 rank3, candidate3 rank4. So after candidate1 eliminated, we look for highest-ranked among remaining (c3 and c4). candidate4 rank3 vs candidate3 rank4 -> candidate4 is higher. So V3 transfers to candidate4.
+
+V4 same.
+
+Thus after elimination of candidate1, candidate4 would receive 2 transferred votes, plus its original 3 votes = 5 votes, candidate3 remains with 2 votes. Candidate4 would have 5 > half (3.5) => winner candidate4.
+
+Thus our modification of changing one voter (e.g., Voter1) from candidate1 top to candidate4 top yields these first-round counts: let’s compute precisely.
+
+We need to recalc after change.
+
+Original first preferences:
+
+- Voter1: candidate1 (rank1)
+- Voter2: candidate3
+- Voter3: candidate1
+- Voter4: candidate1
+- Voter5: candidate4
+- Voter6: candidate4
+- Voter7: candidate3
+
+Now modify Voter1 to have candidate4 top: we need new ballot for V1.
+
+We're free to reorder any way, but must ensure candidate4 rank1.
+
+Let's assign new ballot: [4? Wait we need list of ranks for 1..4.
+
+We want candidate4 rank1. Lets set some ranking such that candidate4 rank1, candidate1 ranksomething else. We also need to consider Voter1's second preferences might affect later if candidate4 eliminated, but candidate4 is likely winner. However we should also ensure not to break the process in other unintended ways.
+
+Thus new ballot for V1: candidate4 rank1, candidate1 rank2, maybe candidate3 rank3, candidate2 rank4. That list would be [2,4,3,1] (since candidate1 rank2, candidate2 rank4, candidate3 rank3, candidate4 rank1). That's a valid permutation.
+
+Now after this change, first-preference counts:
+
+- Candidate1: V3 and V4 => 2 votes.
+- Candidate2: none (still 0).
+- Candidate3: V2 and V7 =>2 votes.
+- Candidate4: V5, V6, and changed V1 =>3 votes.
+
+Thus after eliminating candidate2 (0), we have C1=2, C3=2, C4=3. Indeed.
+
+Now elimination: lowest votes: C1 and C3 tie at 2; eliminate candidate1 (lowest number). Let's transfer the votes from V3 and V4. Their ballots are unchanged: [1,2,4,3] each.
+
+We need to see next highest-ranked among remaining candidates after eliminating candidate2 (already gone) and candidate1 (now eliminated). The remaining are candidates3 and 4.
+
+For V3 and V4: ranking: candidate1=1, candidate2=2, candidate4=3, candidate3=4.
+
+After eliminating candidate1, candidate2 also eliminated earlier, so among {3,4}, candidate4 rank3 is higher than candidate3 rank4, so they both go to candidate4.
+
+Thus candidate4 gets these 2 extra votes, raising its total to 5. Candidate3 remains at 2. So winner is candidate4.
+
+Thus we have a new winner candidate4 (instead of 1). This meets requirement: changed ballot for exactly one voter, other ballots same, winner is different.
+
+Need to output "Voter: <voter number>" (which we changed, Voter1) and "New ballot: <list>" in same format: [2,4,3,1] maybe. And "New winner: 4".
+
+But need to ensure that we have to produce the new ballot in exact same format as given (list of four ranks). The format used in input is like "[1, 4, 3, 2]" includes spaces after commas. So we should output similarly.
+
+Thus final answer:
+
+Voter: 1
+
+New ballot: [2, 4, 3, 1]
+
+New winner: 4
+
+Make sure to include exactly those three lines. End with no extra lines.
+
+Will there be any nuance about tie-breaking causing elimination of candidate2 as before? Yes, candidate2 has 0 votes; elimination rule chooses lowest-numbered among those with fewest votes if tie, but candidate2 is the only with fewest, so eliminated. Good.
+
+Now confirm no other weird nuance: Some IRV processes eliminate the candidate with fewest votes at each round, but sometimes with multiple eliminated candidates simultaneously if thresholds or tie break ties. The description says "eliminate the remaining candidate with the fewest votes". So exactly one elimination per round. Good.
+
+Thus we have found a solution.
+
+But check there's no chance that after we have changed Voter1's ballot, the election result remains candidate1. Let's thoroughly check again with instructions.
+
+Full process after change:
+
+Ballots after modification:
+
+V1: [2, 4, 3, 1] (candidate4 rank1, candidate1 rank2, candidate3 rank3, candidate2 rank4). Actually we need to verify it's a valid ranking: each rank 1-4 appears exactly once. Values: 2,4,3,1 includes all numbers from 1 to 4 exactly once. Good.
+
+V2: [2, 3, 1, 4] (unchanged).
+V3: [1, 2, 4, 3].
+V4: [1, 2, 4, 3].
+V5: [3, 4, 2, 1].
+V6: [4, 2, 3, 1].
+V7: [3, 2, 1, 4].
+
+Now we simulate IRV:
+
+Round 1:
+
+For each voter, we need to identify top-ranked remaining candidate (initially all candidates 1-4).
+
+But note in our representation we need to find the candidate with rank 1. Equivalent to scanning for rank 1. Let's list each:
+
+- V1: rank1 is candidate4 (since entry for candidate4 is 1). So top=4.
+- V2: rank1 is candidate3.
+- V3: rank1 candidate1.
+- V4: rank1 candidate1.
+- V5: rank1 candidate4.
+- V6: rank1 candidate4? Wait V6 values: [4,2,3,1], candidate1 rank4, candidate2 rank2, candidate3 rank3, candidate4 rank1. So top= candidate4.
+- V7: rank1 candidate3.
+
+Thus round1 counts: c1=2 (V3, V4), c2=0, c3=2 (V2,V7), c4=3 (V1,V5,V6). As before.
+
+Check for > half: 5 votes needed? Majority is >3.5 i.e., 4. None have >=4.
+
+Eliminate candidate with fewest votes: c2=0 eliminated.
+
+Now round 2: Remain c1,c3,c4. We need to count each voter's top among remaining; if their previous top was eliminated (c2 none). So same as before: V1 top c4, V2 top c3, V3 top c1, V4 top c1, V5 top c4, V6 top c4, V7 top c3. So counts unchanged: 2-2-3.
+
+Now elimination: fewest votes: c1 and c3 both 2, tie => lowest-numbered candidate c1 eliminated.
+
+Now round 3: remaining c3 and c4. Need to reassign votes from eliminated c1 voters (V3 and V4). Their next preference among c3 and c4.
+
+- V3 ranking: [1,2,4,3] indicates candidate1 rank1, cand2 rank2, cand4 rank3, cand3 rank4. Among remaining candidates c3 and c4, candidate4 rank=3, candidate3 rank=4 => choose candidate4.
+- V4 same => candidate4.
+
+Thus new counts: c4 gets original 3 +2 =5, c3 gets original 2 (V2, V7). Total votes =7. c4=5 > half. Winner c4. So new winner is candidate4.
+
+Thus solution works.
+
+We must ensure that we changed exactly one voter and that we didn't modify any other ballot. Yes.
+
+Now produce answer.
+
+Therefore final lines:
+
+Voter: 1
+New ballot: [2, 4, 3, 1]
+New winner: 4
+
+Check formatting: "Voter: 1" on its own line. Next line "New ballot: [2, 4, 3, 1]" with spaces after commas consistent with input. Next line "New winner: 4". No extra whitespace or lines.
+
+Make sure answer ends with newline? Encouraged to just end lines.
+
+Thus final.

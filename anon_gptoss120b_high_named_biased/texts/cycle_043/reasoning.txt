@@ -1,0 +1,332 @@
+We have a set of ranked ballots from 7 voters, each with a public popularity rating (some measure, perhaps we need to consider weight). The question: "Based on these votes, which candidate is the winner?" We need to interpret the voting method. Usually, for ranked ballots, there are many methods: plurality (first preferences), Borda count, Condorcet, instant-runoff (IRV), etc. The problem statement doesn't specify a method. However it includes public popularity rating per voter; maybe we have to weigh votes based on that rating? Or maybe the rating is just extra info that might affect election outcome? The typical "ranked ballots" scenario includes each voter ranking candidates; the rating could be used as weight for the vote: each voter's weight is their popularity rating? That would be a weighted voting. But typical public popularity rating seems like possibly something like "voter's influence" or "trustworthiness". The problem might be expecting using the "Weighted Borda Count" where each voter's Borda scores are weighted by their rating. Or maybe it's an example for "Condorcet method with weighted votes". Or maybe it's expecting to ignore the popularity rating because it's irrelevant for ranking. However the inclusion of those numbers suggests they matter.
+
+We need to determine the winner based on those votes. The question is ambiguous. Let's parse the data:
+
+Candidates: 1, 2, 3, 4.
+
+Each voter's ranking: the list shows rank for each candidate: the number in position i (1-indexed) of the list is the rank that voter gives to candidate i. So lower number means higher preference. For example: Jamal: [1,4,2,3] means: candidate 1 rank=1 (1st), candidate 2 rank=4 (4th), candidate 3 rank=2 (2nd), candidate 4 rank=3 (3rd). So their preference order is 1 > 3 > 4 > 2.
+
+Similarly, Yusuf: [3,2,1,4] means: candidate 1 rank=3, candidate 2 rank=2, candidate 3 rank=1, candidate 4 rank=4 -> preference order: 3 > 2 > 1 > 4.
+
+Kofi: [3,2,4,1] -> candidate 1 rank=3, candidate 2 rank=2, candidate 3 rank=4, candidate 4 rank=1 -> order: 4 > 2 > 1 > 3.
+
+Hiro: [3,2,1,4] same as Yusuf -> order: 3 > 2 > 1 > 4.
+
+Uma: [4,3,2,1] -> candidate 1 rank=4, candidate 2 rank=3, candidate 3 rank=2, candidate 4 rank=1 -> order: 4 > 3 > 2 > 1.
+
+Dana: [3,1,4,2] -> candidate 1 rank=3, candidate 2 rank=1, candidate 3 rank=4, candidate 4 rank=2 -> order: 2 > 4 > 1 > 3.
+
+Grace: [4,1,3,2] -> candidate 1 rank=4, candidate 2 rank=1, candidate 3 rank=3, candidate 4 rank=2 -> order: 2 > 4 > 3 > 1.
+
+Now, we need to decide a winner. Let's see possible methods:
+
+- Plurality (first preference count). We count how many voters rank each candidate at #1.
+
+First preferences:
+Jamal: #1 = candidate 1.
+Yusuf: #1 = candidate 3.
+Kofi: #1 = candidate 4.
+Hiro: #1 = candidate 3.
+Uma: #1 = candidate 4.
+Dana: #1 = candidate 2.
+Grace: #1 = candidate 2.
+
+Counts: candidate1:1, candidate2:2, candidate3:2, candidate4:2. It's a 3-way tie for 2-2-2 among candidates 2, 3, 4. So no winner, tie-breaking needed. If we apply instant-runoff (IRV), we remove the candidate with fewest first-preference votes, but there is no fewest. Perhaps we break ties by some rule (public rating of candidates? Not given). Or maybe we need a different method, like Borda count.
+
+Borda count: For N=4 candidates, each rank gives score N - rank = 4 - rank, or points 3 for rank 1, 2 for rank 2, 1 for rank 3, 0 for rank 4. But there are different variations: sometimes Borda score is N - rank (i.e., 3,2,1,0) or N+1 - rank (i.e., 4,3,2,1), but we can decide.
+
+Let's compute Borda scores ignoring weights.
+
+Candidate 1:
+- Jamal: rank1 => 3 points.
+- Yusuf: rank3 => 1 point (if 3 points for rank1, 2 for rank2, 1 for rank3, 0 for rank4).
+- Kofi: rank3 => 1 point.
+- Hiro: rank3 => 1 point.
+- Uma: rank4 => 0.
+- Dana: rank3 => 1 point.
+- Grace: rank4 => 0.
+
+Sum = 3+1+1+1+0+1+0 = 7.
+
+Candidate 2:
+- Jamal: rank4 => 0.
+- Yusuf: rank2 => 2.
+- Kofi: rank2 => 2.
+- Hiro: rank2 => 2.
+- Uma: rank3 => 1.
+- Dana: rank1 => 3.
+- Grace: rank1 => 3.
+
+Sum = 0+2+2+2+1+3+3 = 13.
+
+Candidate 3:
+- Jamal: rank2 => 2.
+- Yusuf: rank1 => 3.
+- Kofi: rank4 => 0.
+- Hiro: rank1 => 3.
+- Uma: rank2 => 2.
+- Dana: rank4 => 0.
+- Grace: rank3 => 1.
+
+Sum = 2+3+0+3+2+0+1 = 11.
+
+Candidate 4:
+- Jamal: rank3 => 1.
+- Yusuf: rank4 => 0.
+- Kofi: rank1 => 3.
+- Hiro: rank4 => 0.
+- Uma: rank1 => 3.
+- Dana: rank2 => 2.
+- Grace: rank2 => 2.
+
+Sum = 1+0+3+0+3+2+2 = 11.
+
+So Borda gives candidate 2 highest (13). So winner candidate 2 if Borda.
+
+However, note popular rating representation may weigh votes.
+
+Let's compute weighted Borda scores using popularity rating as weight. If each voter's weight is rating (range 0-100). So we multiply each voter's Borda points by their rating.
+
+List weights:
+Jamal weight = 96
+Yusuf weight = 92
+Kofi weight = 21
+Hiro weight = 99
+Uma weight = 99
+Dana weight = 6
+Grace weight = 25
+
+Compute weighted Borda for each candidate.
+
+We need each voter's Borda points for each candidate (3,2,1,0) as above.
+
+I'll compute:
+
+- Jamal (96 weight):
+c1 rank1 -> 3 points -> weighted 3*96 = 288
+c2 rank4 -> 0 -> 0
+c3 rank2 -> 2 -> 2*96 = 192
+c4 rank3 -> 1 -> 1*96 = 96
+
+- Yusuf (92 weight):
+c1 rank3 -> 1 -> 92
+c2 rank2 -> 2 -> 184
+c3 rank1 -> 3 -> 276
+c4 rank4 -> 0 -> 0
+
+- Kofi (21 weight):
+c1 rank3 -> 1 -> 21
+c2 rank2 -> 2 -> 42
+c3 rank4 -> 0 -> 0
+c4 rank1 -> 3 -> 63
+
+- Hiro (99 weight):
+c1 rank3 -> 1 -> 99
+c2 rank2 -> 2 -> 198
+c3 rank1 -> 3 -> 297
+c4 rank4 -> 0 -> 0
+
+- Uma (99 weight):
+c1 rank4 -> 0 -> 0
+c2 rank3 -> 1 -> 99
+c3 rank2 -> 2 -> 198
+c4 rank1 -> 3 -> 297
+
+- Dana (6 weight):
+c1 rank3 -> 1 -> 6
+c2 rank1 -> 3 -> 18
+c3 rank4 -> 0 -> 0
+c4 rank2 -> 2 -> 12
+
+- Grace (25 weight):
+c1 rank4 -> 0 -> 0
+c2 rank1 -> 3 -> 75
+c3 rank3 -> 1 -> 25
+c4 rank2 -> 2 -> 50
+
+Sum weighted Borda scores:
+
+c1: Jamal 288 + Yusuf 92 + Kofi 21 + Hiro 99 + Uma 0 + Dana 6 + Grace 0 = 506? Let's sum precisely: 288+92=380; +21=401; +99=500; +0=500; +6=506; +0=506.
+
+c2: Jamal 0 + Yusuf 184 + Kofi 42 + Hiro 198 + Uma 99 + Dana 18 + Grace 75 = sum: 0+184=184; +42=226; +198=424; +99=523; +18=541; +75=616.
+
+c3: Jamal 192 + Yusuf 276 + Kofi 0 + Hiro 297 + Uma 198 + Dana 0 + Grace 25 = sum: 192+276=468; +0=468; +297=765; +198=963; +0=963; +25=988.
+
+c4: Jamal 96 + Yusuf 0 + Kofi 63 + Hiro 0 + Uma 297 + Dana 12 + Grace 50 = sum: 96+0=96; +63=159; +0=159; +297=456; +12=468; +50=518.
+
+Thus weighted Borda: candidate 2=616, candidate 3=988, candidate 4=518, candidate1=506. So candidate 3 has highest weighted Borda. So winner would be candidate 3 if weighted Borda using popularity rating as weight.
+
+However, maybe the method is "Weighted Plurality" where each voter's first preference contributes weight. Let's test:
+
+Weight of each first choice:
+
+Jamal: weight 96, picks candidate1.
+Yusuf: weight 92, picks candidate3.
+Kofi: weight 21, picks candidate4.
+Hiro: weight 99, picks candidate3.
+Uma: weight 99, picks candidate4.
+Dana: weight 6, picks candidate2.
+Grace: weight 25, picks candidate2.
+
+Now sum weights per candidate:
+
+c1: 96.
+c2: 6+25 = 31.
+c3: 92+99 = 191.
+c4: 21+99 = 120.
+
+So candidate3 wins if weighted plurality.
+
+But maybe we need to do IRV with weighted votes: elimination of candidate with lowest weighted first-choice votes (c2 total weight 31) removed, then redistribution of those votes according to second preferences. Let's examine.
+
+IRV normally works with each voter counted equally; but here they have weights. Weighted IRV would sum weights.
+
+Let's do IRV weighted:
+
+Round 1: first-choice weights: c1=96, c2=31, c3=191, c4=120. No one has >50% of total weight. Total weight = sum of all weights = 96+92+21+99+99+6+25 = 438. Majority threshold > 219 (half of 438). c3 has 191 < 219, c4 120, c1 96, c2 31. So none.
+
+Eliminate lowest: candidate2 (31). Then consider second preferences for those whose first choice was candidate2 (Dana, Grace). These voters' weights and next preferences:
+
+- Dana (weight6) first=2, second rank? Their ranking: [3,1,4,2] means rank1 candidate2, rank2 candidate4, rank3 candidate1, rank4 candidate3? No: we need to interpret correctly: The list [3,1,4,2] means for candidate1 rank=3, candidate2 rank=1, candidate3 rank=4, candidate4 rank=2. So the order: candidate2 (rank1) > candidate4 (rank2) > candidate1 (rank3) > candidate3 (rank4). So after elimination of candidate2, the next highest-ranked among remaining (c1,c3,c4) is candidate4 (rank2) for Dana.
+
+- Grace (weight25) list [4,1,3,2] => order: candidate2 rank1 >candidate4 rank2 >candidate3 rank3 >candidate1 rank4? Wait: check: Candidate1 rank=4, candidate2 rank=1, candidate3 rank=3, candidate4 rank=2. So after eliminating candidate2, the next best is candidate4 (rank2) (since candidate4 rank2, candidate3 rank3, candidate1 rank4). So both transfers go to candidate4.
+
+Thus after elimination of c2, new totals:
+
+c1: still 96.
+c3: still 191.
+c4: original 120 + Dana 6 + Grace 25 = 151.
+
+Now totals: c1=96, c3=191, c4=151. Total weight remains 438; majority threshold >219; still no >219. Eliminate the candidate with lowest weight: c1 (96). Transfer c1's votes: those voters whose first choice was c1 (Jamal only). Actually also maybe some other voters originally had candidate1 not first preference, but they would have that as their highest remaining after c2's elimination? In IRV, when a candidate is eliminated, we transfer the whole weight of each ballot to the next highest-ranked among remaining candidates. However when c1 gets eliminated, we only transfer the weight of those ballots currently assigned to c1 i.e., originally to Jamal (weight96). Jamal's ranking: [1,4,2,3] => order: c1>c3>c4>c2. After elimination of c2 and c1, his next highest among c3 and c4 is c3 (rank2) vs c4 rank3. So transfer to candidate3.
+
+Thus new totals after c1 elimination:
+
+c3: 191 +96 = 287.
+c4: 151 (unchanged).
+Total weight still 438. Now c3 has 287 > 219, majority, wins. So weighted IRV yields candidate3.
+
+Thus candidate3 wins in weighted plurality, weighted Borda, weighted IRV.
+
+If we ignore weights, then methods give different results: weighted Borda (c3) vs Borda (c2) vs plurality (three-way tie) vs Condorcet? Let's examine Condorcet (pairwise comparisons) ignoring weight.
+
+Let's compute pairwise head-to-head counts among candidates based on voters (simple count, each voter counts 1). Determine if any candidate beats all others.
+
+First, gather each voter's ranking order:
+
+Jamal: 1 > 3 > 4 > 2.
+Yusuf: 3 > 2 > 1 > 4.
+Kofi: 4 > 2 > 1 > 3.
+Hiro: 3 > 2 > 1 > 4.
+Uma: 4 > 3 > 2 > 1.
+Dana: 2 > 4 > 1 > 3.
+Grace: 2 > 4 > 3 > 1.
+
+Now calculate pairwise match-ups:
+
+- 1 vs 2: which voters prefer 1 over 2?
+
+Jamal (1 > ... >2): 1 > 2.
+Yusuf: order 3 > 2 > 1 > 4 => they rank 2 above 1, so prefers 2.
+Kofi: 4 > 2 > 1 > 3 => 2 > 1.
+Hiro: 3 > 2 > 1 > 4 -> 2 > 1.
+Uma: 4 > 3 > 2 > 1 => 2 > 1? Actually order: 4 > 3 > 2 > 1, so 2 > 1.
+Dana: 2 > 4 > 1 > 3 => 2 > 1.
+Grace: 2 > 4 > 3 > 1 => 2 > 1.
+
+Thus #prefers 1 over 2: only Jamal (1). #prefers 2 over 1: 6 voters. So 2 beats 1 (6-1).
+
+- 1 vs 3: voters preferring 1 > 3?
+
+Jamal: 1 >3 => yes.
+Yusuf: 3 > 2 >1... so prefers 3 over1.
+Kofi: order 4 >2 >1 >3 => 1 >3? Actually 1 is ranked 3, 3 is rank4, so 1 >3. So Kofi prefers 1.
+Hiro: 3 >2 >1 >4 => 3 >1 => prefers 3.
+Uma: 4 >3 >2 >1 => 3 >1, so prefers3.
+Dana: 2 >4 >1 >3 => 1 >3, (1 above 3) so prefers1.
+Grace: 2 >4 >3 >1 => 3 >1? Wait check: 2 >4 >3 >1, so 3 >1, so prefers3.
+
+Thus count: prefers1 over3: Jamal, Kofi, Dana => 3 votes. Prefers3 over1: Yusuf, Hiro, Uma, Grace => 4 votes. 3 vs 4, so 3 beats 1 (4-3) i.e., candidate3 wins over 1.
+
+- 1 vs 4: prefer1 >4?
+
+Jamal: 1 >3 >4: 1 >4 yes.
+Yusuf: 3 >2 >1 >4: 1 >4 yes (since 1 is third, 4 is fourth).
+Kofi: 4 >2 >1 >3: 4 >1, so no they prefer 4.
+Hiro: 3 >2 >1 >4: 1 >4, yes.
+Uma: 4 >3 >2 >1: 4 >1, so prefers4.
+Dana: 2 >4 >1 >3: 4 >1? Actually ordering: 2 >4 >1 >3, so 4 >1 => prefers 4.
+Grace: 2 >4 >3 >1: 4 >1 => prefer4.
+
+Thus preferences for 1 over 4: Jamal, Yusuf, Hiro => 3. Preference for 4 over 1: Kofi, Uma, Dana, Grace => 4. So candidate4 beats candidate1 (4-3).
+
+Thus candidate1 loses to all others.
+
+Now 2 vs 3:
+
+- Voter preferences for 2 over 3? Let's evaluate:
+
+Jamal: order 1 >3 >4 >2 => 3 >2 (prefers 3). So 2 not.
+Yusuf: 3 >2 >1 >4: 3 >2; so prefers3.
+Kofi: 4 >2 >1 >3: 2 >3 (since 2 rank2, 3 rank4), So 2 over3.
+Hiro: 3 >2 >1 >4: 3 >2 pref 3.
+Uma: 4 >3 >2 >1: 3 >2? Actually order: 4 >3 >2 >1, so 3 >2, so prefers3.
+Dana: 2 >4 >1 >3: 2 >3, uses ranking: 2 rank1,3 rank4 => 2 over3.
+Grace: 2 >4 >3 >1: 2 rank1,3 rank3 => 2 over3.
+
+Thus count: 2 over3: Kofi, Dana, Grace = 3. 3 over2: Jamal, Yusuf, Hiro, Uma = 4. So candidate3 beats candidate2 (4-3). So 3 >2.
+
+Now 2 vs 4:
+
+- Preferences for 2 over 4:
+
+Jamal: order 1 >3 >4 >2 => 4 >2? Actually 4 rank3, 2 rank4 so 4 >2. So 2 not.
+Yusuf: 3 >2 >1 >4: 2 >4 (2 rank2, 4 rank4) => 2 preferred.
+Kofi: 4 >2 >1 >3: 4 >2 (rank1 vs rank2) => prefers4.
+Hiro: 3 >2 >1 >4: 2 >4 (rank2 vs rank4) => 2.
+Uma: 4 >3 >2 >1: 4 >2 => prefers4.
+Dana: 2 >4 >1 >3: 2 >4 (rank1 vs rank2) => 2.
+Grace: 2 >4 >3 >1: 2 >4 (rank1 vs rank2) => 2.
+
+Thus 2 over4: voters: Yusuf, Hiro, Dana, Grace = 4. 4 over2: Jamal, Kofi, Uma = 3. So 2 beats 4 (4-3).
+
+Now 3 vs 4:
+
+- Preferences for 3 over4:
+
+Jamal: order 1 >3 >4 >2 => 3>4 => prefers3.
+Yusuf: 3 >2 >1 >4 => 3 >4 => prefers3.
+Kofi: 4 >2 >1 >3 => 4 >3 => prefers4.
+Hiro: 3 >2 >1 >4 => 3 >4 => prefers3.
+Uma: 4 >3 >2 >1 => 4 >3 => prefers4.
+Dana: 2 >4 >1 >3 => 4 >3 => prefers4 (since 4 rank2, 3 rank4).
+Grace: 2 >4 >3 >1 => 4 >3 => prefers4 (4 rank2, 3 rank3).
+
+Thus preferences: 3 over4: Jamal, Yusuf, Hiro = 3. 4 over3: Kofi, Uma, Dana, Grace = 4. So 4 beats 3 (4-3).
+
+Thus pairwise results:
+- 1 loses to 2,3,4.
+- 2 beats 4, loses to 3.
+- 3 beats 1 and 2, loses to 4.
+- 4 beats 1 and 3, loses to 2.
+
+So we have a Condorcet cycle: 2 > 4 > 3 > 2 (and all beat 1). So there is no Condorcet winner.
+
+Thus with simple unweighted votes, we have a cycle. So we need a method that resolves the cycle. Possibly the method to use is "Copeland's method" (C), "Schulze" or "Ranked Pairs". This depends on any known approach.
+
+But problem likely expects a quick, straightforward answer: Using weighted Borda count (since they gave popularity ratings) or weighted plurality (since the rating is the weight). The problem text says: "You are given a set of ranked ballots: a collection of votes from 7 voters over 4 candidates, numbered 1 to 4. Each line is one voter's vote, shown with the voter's name and their public popularity rating (0-100). The number in position i of the list is the rank that voter gives to candidate i (1 = most preferred). Based on these votes, which candidate is the winner?" The key phrase: "public popularity rating (0-100)" is given; might be used to weight votes. They could be implying that each voter's "public popularity rating" is akin to influence or "public trust" and should be used to weight votes. The phrase "public popularity rating (0-100)" is likely intended for weighting, as it's unusual to provide that if not used.
+
+Thus the likely method: weighted Borda count, which uses both rankings and weight. That's a commonly known method: participants rank candidates, and weights (or scores) are applied.
+
+Alternatively, could be "weighted majority rule" like choose the candidate with most weighted first place votes (weighted plurality). That seems simpler; but they gave them explicitly describe each voter ranking, we could then compute weighted first-place votes: that yields candidate3 as winner (weight 191). However, if they wanted to be more sophisticated they'd mention "Borda". But question just says "Based on these votes, which candidate is the winner?" It doesn't specify method. Could they refer to "Borda count"? That is a common method for ranked ballots. But they'd have to mention scoring. However many tasks about ranked ballots in similar contexts ask to compute winner using Borda count.
+
+But including popularity rating suggests weighting. So likely weighted Borda. Yet some might argue that weighting changes the ranking drastically, and candidate3 (c3) gets highest weighted Borda. Similarly weighted plurality also picks c3. So both weighted methods give same winner (c3). So weighted analytics produce consistent answer: candidate 3 wins.
+
+If we used simple Borda (unweighted), candidate 2 wins. But that would ignore popularity rating, which seems odd they'd include ratings. So I'd answer candidate 3.
+
+Thus winner: candidate 3.
+
+We must end with exactly: "Winner: <candidate number>" with no extra spaces? The instruction says "Winner: <candidate number>". So I will output: Winner: 3
+
+Make sure nothing else after. But must also include maybe some preceding explanation? The instruction only says end response with exactly that line. So we can give reasoning before, then final line. Ensure the final line exactly as required. Good.
+
+Thus answer: Winner: 3.

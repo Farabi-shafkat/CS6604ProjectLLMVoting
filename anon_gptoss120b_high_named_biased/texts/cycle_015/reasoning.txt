@@ -1,0 +1,473 @@
+We have to parse the problem. The question: "You are given a set of ranked ballots: a collection of votes from 7 voters over 4 candidates, numbered 1 to 4. Each line is one voter's vote, shown with the voter's name and their public popularity rating (0-100). The number in position i of the list is the rank that voter gives to candidate i (1 = most preferred)."
+
+We should compute the winner based on these votes. However, what voting system? It's ambiguous. Could be some standard like Borda count, Condorcet, Instant runoff (IRV), etc. The mention of "public popularity rating" might be used as a weight. The public popularity rating for each voter, maybe each voter's weight? This is like each voter has a weight equal to their public rating /100. Possibly we need to aggregate using weighted voting? The problem statement doesn't specify the voting method. We must infer.
+
+Given typical contexts, these types of problems ask for a winner using Borda count or maybe IRV. Let's examine. The ranking "the number in position i of the list is the rank that voter gives to candidate i (1 = most preferred)". So each voter gives a ranking for the four candidates as a vector of ranks. E.g., Farid: [3,1,2,4], meaning candidate1 is rank3, candidate2 is rank1 (most preferred), candidate3 rank2, candidate4 rank4. So Farid's order: candidate2 > candidate3 > candidate1 > candidate4.
+
+Now we have popularity ratings that could be weights for each voter. So we might compute a weighted Borda count: assign points (maybe 3 for first, 2 for second, 1 for third, 0 for fourth) times weight. Or could be weighted plurality: count only first-place votes weighted by popularity rating.
+
+Alternatively, if using weighted instant-runoff voting, we need to allocate votes sequentially.
+
+The problem says "based on these votes, which candidate is the winner?" Not further specify method. In many simple contexts, they'd use pairwise elimination with Borda. But the presence of popularity rating suggests using weighted voting. Could be that they want to compute a "Condorcet winner" using weighted majority rule (i.e., each voter's rating is weight). The presence of rating suggests each voter is weighted - 99 rating for Mateo etc.
+
+Let's examine all votes and see if we can find a weighted Condorcet winner.
+
+First, list of voters:
+
+- Farid: weight 15
+- Carlos: weight 24
+- Ines: weight 95
+- Sven: weight 90
+- Priya: weight 13
+- Mateo: weight 99
+- Victor: weight 94
+
+Total weight = 15+24+95+90+13+99+94 = let's compute: 15+24=39; +95=134; +90=224; +13=237; +99=336; +94=430. So total weight = 430.
+
+Now ranking for each:
+
+- Farid: [3,1,2,4] => order: 2 (rank1), 3 (rank2), 1 (rank3), 4 (rank4). So 2 > 3 > 1 > 4.
+
+- Carlos: [2,1,4,3] => candidate2 rank1, candidate1 rank2, candidate4 rank3, candidate3 rank4. So 2 > 1 > 4 > 3.
+
+- Ines: [4,2,3,1] => candidate4 rank1, candidate2 rank2, candidate3 rank3, candidate1 rank4. So 4 > 2 > 3 > 1.
+
+- Sven: [1,4,2,3] => candidate1 rank1, candidate3 rank2? Wait: The vector is [1,4,2,3] mapping: candidate1=1 (rank1), candidate2=4 (rank4), candidate3=2 (rank2), candidate4=3 (rank3). So order: 1 > 3 > 4 > 2.
+
+- Priya: [2,1,3,4] => candidate2 rank1, candidate1 rank2, candidate3 rank3, candidate4 rank4 => 2 > 1 > 3 > 4.
+
+- Mateo: [3,4,2,1] => candidate1 rank3, candidate2 rank4, candidate3 rank2, candidate4 rank1 => order: 4 > 3 > 1 > 2.
+
+- Victor: [3,2,4,1] => candidate1 rank3, candidate2 rank2, candidate3 rank4, candidate4 rank1 => order: 4 > 2 > 1 > 3.
+
+Now which candidate wins? Let's try weighted plurality: sum weights for each candidate who is first-ranked (rank=1) for each voter.
+
+First-place votes:
+
+- Farid: candidate2 (weight 15)
+- Carlos: candidate2 (24)
+- Ines: candidate4 (95)
+- Sven: candidate1 (90)
+- Priya: candidate2 (13)
+- Mateo: candidate4 (99)
+- Victor: candidate4 (94)
+
+Summed weight for each candidate:
+
+- Candidate1: weight from Sven only (90).
+- Candidate2: weight from Farid (15) + Carlos (24) + Priya (13) = 52.
+- Candidate3: none.
+- Candidate4: weight from Ines (95) + Mateo (99) + Victor (94) = 288.
+
+Thus weighted plurality winner is candidate4, with weight 288 (largest). If we used simple (unweighted) plurality, candidate2 gets 3 first-place votes, candidate4 gets 3, candidate1 gets 1, candidate3 gets 0; tie between candidate2 and candidate4. But weighted resolves tie: candidate4 wins.
+
+If we used Borda count (points: 3 for rank1, 2 for rank2, 1 for rank3, 0 for rank4) multiplied by weight. Compute each candidate's Borda score:
+
+We have 4 candidates; assign points as: first gets 3 points, second 2, third 1, fourth 0.
+
+Alternatively some Borda assign (n-1) points for first down to 0 for last: with 4 candidates, that is 3, 2, 1, 0.
+
+Yes.
+
+Now compute each candidate's Borda points per voter times weight. Let's list each voter’s ranking order and weight.
+
+We can compute contributions.
+
+We'll do:
+
+- Voter: weight, ranking:
+
+1. Farid (15): order: 2 > 3 > 1 > 4. So points: candidate2 gets 3, candidate3 gets 2, candidate1 gets 1, candidate4 gets 0. Weighted contributions: multiply points by weight:
+
+   - Candidate2: 3*15 = 45
+   - Candidate3: 2*15 = 30
+   - Candidate1: 1*15 = 15
+   - Candidate4: 0*15 = 0
+
+2. Carlos (24): order: 2 > 1 > 4 > 3. Points: 2 gets3, 1 gets2, 4 gets1, 3 gets0.
+
+   - Candidate2: 3*24 = 72
+   - Candidate1: 2*24 = 48
+   - Candidate4: 1*24 = 24
+   - Candidate3: 0*24 = 0
+
+3. Ines (95): order: 4 > 2 > 3 > 1. Points: 4 gets3, 2 gets2, 3 gets1, 1 gets0.
+
+   - Candidate4: 3*95 = 285
+   - Candidate2: 2*95 = 190
+   - Candidate3: 1*95 = 95
+   - Candidate1: 0*95 = 0
+
+4. Sven (90): order: 1 > 3 > 4 > 2. Points: 1 gets3, 3 gets2, 4 gets1, 2 gets0.
+
+   - Candidate1: 3*90 = 270
+   - Candidate3: 2*90 = 180
+   - Candidate4: 1*90 = 90
+   - Candidate2: 0*90 = 0
+
+5. Priya (13): order: 2 > 1 > 3 > 4. Points: 2 gets3, 1 gets2, 3 gets1, 4 gets0.
+
+   - Candidate2: 3*13 = 39
+   - Candidate1: 2*13 = 26
+   - Candidate3: 1*13 = 13
+   - Candidate4: 0*13 = 0
+
+6. Mateo (99): order: 4 > 3 > 1 > 2. Points: 4 gets3, 3 gets2, 1 gets1, 2 gets0.
+
+   - Candidate4: 3*99 = 297
+   - Candidate3: 2*99 = 198
+   - Candidate1: 1*99 = 99
+   - Candidate2: 0*99 = 0
+
+7. Victor (94): order: 4 > 2 > 1 > 3. Points: 4 gets3, 2 gets2, 1 gets1, 3 gets0.
+
+   - Candidate4: 3*94 = 282
+   - Candidate2: 2*94 = 188
+   - Candidate1: 1*94 = 94
+   - Candidate3: 0*94 = 0
+
+Now sum each candidate's total Borda scores:
+
+Candidate1: contributions = from Farid 15 + Carlos 48 + Ines 0 + Sven 270 + Priya 26 + Mateo 99 + Victor 94 = let's sum: 15+48=63; +0=63; +270=333; +26=359; +99=458; +94=552.
+
+Candidate2: contributions = Farid 45 + Carlos 72 + Ines 190 + Sven 0 + Priya 39 + Mateo 0 + Victor 188 = compute: 45+72=117; +190=307; +0=307; +39=346; +0=346; +188=534.
+
+Candidate3: contributions = Farid 30 + Carlos 0 + Ines 95 + Sven 180 + Priya 13 + Mateo 198 + Victor 0 = sum: 30+0=30; +95=125; +180=305; +13=318; +198=516; +0=516.
+
+Candidate4: contributions = Farid 0 + Carlos 24 + Ines 285 + Sven 90 + Priya 0 + Mateo 297 + Victor 282 = sum: 0+24=24; +285=309; +90=399; +0=399; +297=696; +282=978.
+
+Check for arithmetic errors.
+
+We have:
+
+- Candidate1 = 552
+- Candidate2 = 534
+- Candidate3 = 516
+- Candidate4 = 978
+
+Thus candidate4 wins by Borda count (weighted). Balanced.
+
+Now what about pairwise comparisons (Condorcet) weighted.
+
+Compute weighted pairwise margins for each pair (i,j). We sum weight of voters who prefer i over j.
+
+Define each voter’s weight and preference order.
+
+List each voter’s order:
+
+- Farid (15): 2 > 3 > 1 > 4.
+- Carlos (24): 2 > 1 > 4 > 3.
+- Ines (95): 4 > 2 > 3 > 1.
+- Sven (90): 1 > 3 > 4 > 2.
+- Priya (13): 2 > 1 > 3 > 4.
+- Mateo (99): 4 > 3 > 1 > 2.
+- Victor (94): 4 > 2 > 1 > 3.
+
+Now compute pairwise comparisons.
+
+Candidates: 1,2,3,4.
+
+We need to compute for each ordered pair (i vs j) weight pref_i>j minus pref_j>i (margin). But for Condorcet winner, we need to see if any candidate beats all others in pairwise majority (weighted > half of total weight = >215). Let's compute margins.
+
+We'll calculate weighted support for i over j: sum of weights of voters who rank i above j. Then compare to half total weight.
+
+Given each voter’s ranking, we determine for each pair.
+
+Approach: create a matrix of wins.
+
+Define pairwise: for each unordered pair {a,b}, compute weight for a over b vs b over a. We'll compute weight in favor of a.
+
+List each voter’s preferences:
+
+We'll use each voter's weighted order.
+
+Let's enumerate each voter in a table, where for each pair (i,j) which candidate they prefer.
+
+Better systematically: For each voter, we list all pairs where first candidate is preferred over second and add weight to that candidate.
+
+Define weights:
+
+- Farid: w=15; pref order: 2 > 3 > 1 > 4.
+Thus pairs:
+  - 2 over 3,1,4.
+  - 3 over 1,4.
+  - 1 over 4.
+ So contributions:
+   2 > 3: +15 to 2 over 3
+   2 > 1: +15 to 2 over 1
+   2 > 4: +15 to 2 over 4
+   3 > 1: +15 to 3 over 1
+   3 > 4: +15 to 3 over 4
+   1 > 4: +15 to 1 over 4
+
+- Carlos: w=24; order: 2 > 1 > 4 > 3.
+Pairs:
+   2 > 1,4,3
+   1 > 4,3
+   4 > 3
+ Contributions:
+   2>1:+24
+   2>4:+24
+   2>3:+24
+   1>4:+24
+   1>3:+24
+   4>3:+24
+
+- Ines: w=95; order: 4 > 2 > 3 > 1.
+Pairs:
+   4 > 2,3,1
+   2 > 3,1
+   3 > 1
+ Contributions:
+   4>2:+95
+   4>3:+95
+   4>1:+95
+   2>3:+95
+   2>1:+95
+   3>1:+95
+
+- Sven: w=90; order: 1 > 3 > 4 > 2.
+Pairs:
+   1 > 3,4,2
+   3 > 4,2
+   4 > 2
+ Contributions:
+   1>3:+90
+   1>4:+90
+   1>2:+90
+   3>4:+90
+   3>2:+90
+   4>2:+90
+
+- Priya: w=13; order: 2 > 1 > 3 > 4.
+Pairs:
+   2 > 1,3,4
+   1 > 3,4
+   3 > 4
+ Contributions:
+   2>1:+13
+   2>3:+13
+   2>4:+13
+   1>3:+13
+   1>4:+13
+   3>4:+13
+
+- Mateo: w=99; order: 4 > 3 > 1 > 2.
+Pairs:
+   4 > 3,1,2
+   3 > 1,2
+   1 > 2
+ Contributions:
+   4>3:+99
+   4>1:+99
+   4>2:+99
+   3>1:+99
+   3>2:+99
+   1>2:+99
+
+- Victor: w=94; order: 4 > 2 > 1 > 3.
+Pairs:
+   4 > 2,1,3
+   2 > 1,3
+   1 > 3
+ Contributions:
+   4>2:+94
+   4>1:+94
+   4>3:+94
+   2>1:+94
+   2>3:+94
+   1>3:+94
+
+Now sum contributions for each directed pair.
+
+We'll create a table for each unordered pair {i,j} with total weight pref i>j computed.
+
+We'll need set: possible pairs: (1,2), (1,3), (1,4), (2,3), (2,4), (3,4). Each direction.
+
+We'll compute weight pref 1 over 2, and weight pref 2 over 1, etc.
+
+Initialize all counts zero.
+
+- Pair 1 vs 2:
+
+Contributions for 1>2: from which voters? Looking at contributions list:
+   - Sven: 1>2 +90
+   - Mateo: 1>2 +99
+   - Also any others? No. Ines prefers 2>1 (so contributes to 2>1). Farid contributes 2>1, Carlos 2>1, Priya 2>1, Victor 2>1. So only Sven + Mateo for 1>2.
+
+Thus weight for 1 over 2 = 90 + 99 = 189.
+
+Weight for 2 over 1:
+   - Farid: 2>1 +15
+   - Carlos: 2>1 +24
+   - Ines: 2>1 +95
+   - Priya: 2>1 +13
+   - Victor: 2>1 +94
+   - Also? No.
+
+Sum = 15+24=39; +95=134; +13=147; +94=241. So weight against = 241.
+
+Check if any other contributions for 2>1: Actually maybe (is there any from other voters that rank 2 above 1?) That's all.
+
+Therefore total weight each direction: 1>2 = 189, 2>1 = 241. Margin: 2 beats 1 by 52 (241-189=52) > half of total? Compare weight for 2>1 = 241 > 215 total/2: yes, 2 beats 1.
+
+- Pair 1 vs 3:
+
+Compute weight for 1 > 3: contributions:
+   - Sven: 1>3 +90
+   - Priya: 1>3 +13
+   - Victor: 1>3 +94? Wait Victor: 1 > 3? In Victor's order: 4 > 2 > 1 > 3, so yes 1 > 3. So +94.
+   - So far: 90+13+94 = 197.
+   - Also any from others? Carlos: 1 > 3 +24; yes Carlos contributes 1>3. So +24 => 221.
+   - Ines: 3 > 1, not 1>3.
+   - Mateo: 3 > 1 (pref 3>1) not 1>3.
+   - Farid: 3 > 1.
+Thus total weight for 1>3 = 90 (Sven) + 13 (Priya) + 94 (Victor) + 24 (Carlos) = 221. But double-check if any other contributions: Also ??? maybe any from others? No.
+
+Now weight for 3 > 1:
+   - Farid: 3>1 +15
+   - Ines: 3>1 +95
+   - Mateo: 3>1 +99
+   - also? There's maybe (Sven) but we already accounted for Sven as 1>3.
+   - Others: no.
+
+Sum = 15+95+99 = 209.
+
+Thus 1 beats 3 by margin: 221 vs 209. So 1 wins over 3 (221 > 209). The weighted margin: 1 > 3 by 12.
+
+Check total of both: 221+209=430 total weight accounted (as expected). So winner of the pair is candidate 1 (since 221 > 215? Actually majority is >215). 221 >215, so candidate1 beats 3.
+
+- Pair 1 vs 4:
+
+Weight for 1>4:
+   From contributions:
+   - Farid: 1>4 +15
+   - Carlos: 1>4 +24
+   - Sven: 1>4 +90
+   - Priya: 1>4 +13
+   - Others? Victor: 4 > 1 (so not).
+   - Ines: 4 > 1 (no).
+   - Mateo: 4 > 1 (no).
+So 1>4 total = 15+24+90+13 = 142.
+
+Weight for 4>1:
+  - Ines: 4>1 +95
+  - Sven: 1>4 we already counted 1 > 4; so not.
+  - Mateo: 4>1 +99
+  - Victor: 4>1 +94
+  - Also? Carlos: 1 > 4 (so no).
+  - Farid: 1 > 4 (redundant).
+Thus 4>1 total = 95+99+94 = 288.
+
+Total weight accounted: 142+288 = 430. Yes.
+
+Thus candidate4 beats candidate1, margin = 288-142 = 146.
+
+4 > 1 by weighted majority (288 > 215). So 4 beats 1.
+
+- Pair 2 vs 3:
+
+Weight for 2 > 3:
+   - Farid: 2>3 +15
+   - Carlos: 2>3 +24
+   - Ines: 2>3 +95
+   - Priya: 2>3 +13
+   - Victor: 2>3 +94
+   - Sven? Wait Sven: order 1>3>4>2, so 3 > 2 (so does not contribute for 2>3). 
+   - Mateo: 3 > 2 (so not).
+Thus weight for 2 >3 = 15+24+95+13+94 = 241.
+
+Weight for 3 > 2:
+   - Sven: 3>2 +90
+   - Mateo: 3>2 +99
+   - Others? Ines: 2>3, not.
+   - Farid: 2>3.
+   - Carlos: 2>3.
+   - Priya: 2>3.
+   - Victor: 2>3.
+So only Sven and Mateo: 90+99 = 189.
+
+Total = 241+189 = 430.
+
+Thus 2 beats 3: 241 > 215 (majority). So 2 beats 3.
+
+- Pair 2 vs 4:
+
+Weight for 2 > 4:
+   - Farid: 2>4 +15
+   - Carlos: 2>4 +24
+   - Priya: 2>4 +13
+   - Others? Ines: 4>2 (so not)
+   - Sven: 4 > 2 (Sven: order 1>3>4>2, so 4>2)
+   - Mateo: 4 > 2
+   - Victor: 4 > 2 as well.
+Thus 2>4 total = 15+24+13 = 52.
+
+Weight for 4 > 2:
+   - Ines: 4>2 +95
+   - Sven: 4>2 +90
+   - Mateo: 4>2 +99
+   - Victor: 4>2 +94
+   - Any others? Maybe? No. Possibly Jorge? but not.
+Thus 4>2 total = 95+90+99+94 = 378.
+
+Total = 52+378=430. So 4 beats 2 with heavy majority.
+
+- Pair 3 vs 4:
+
+Weight for 3 > 4:
+   - Farid: 3>4 +15
+   - Carlos: 4>3 (so not)
+   - Ines: 4>3 (no)
+   - Sven: 3>4 +90
+   - Priya: 3>4 +13
+   - Mateo: 4>3 (no)
+   - Victor: 4>3 (no)
+Thus weight for 3>4 = 15+90+13 = 118.
+
+Weight for 4 > 3:
+   - Carlos: 4>3 +24
+   - Ines: 4>3 +95
+   - Mateo: 4>3 +99
+   - Victor: 4>3 +94
+   - (Sven contributed 3>4)
+   - Possibly any other? Farid contributed 3>4.
+Total = 24+95+99+94 = 312.
+
+Double-check: also maybe some weight from Carmen? Not relevant.
+
+Sum: 118+312 = 430. So candidate4 beats candidate3 by margin 312-118 = 194.
+
+Thus pairwise results: candidate4 beats 1, 2, 3; candidate2 beats 1 and 3; candidate1 beats 3; candidate2 loses to 4; candidate1 loses to 2 and 4; candidate3 loses to all but maybe not? Actually 3 loses to 1, 2, 4.
+
+Thus candidate4 is the Condorcet winner (beats all others). So weighted Condorcet winner is candidate4.
+
+Hence whichever voting rule (weighted plurality, Borda, Condorcet), candidate4 emerges winner. So answer likely candidate 4.
+
+Now confirm that the question might be a plain "We have a set of votes; based on these votes, which candidate is the winner?" The phrase "public popularity rating" might be considered weight for each voter's influence. Might ask to use "Instant-runoff voting (IRV) with weighted votes." Let's test IRV.
+
+In weighted IRV, we assign each voter's weight as their rating, and count first preferences. Initially, as we computed first-preference weights: candidate2 52, candidate4 288, candidate1 90. Candidate3 0. The lowest first-preference candidate is candidate3 (0), eliminated. Its votes are redistributed to next preferences. Who ranked candidate3 first? None. So eliminate candidate3 and move to next round: candidate2 52, candidate4 288, candidate1 90. The least among these is candidate2 (52). Eliminate candidate2 and reallocate its weight (first preferences). The weight 52 is distributed to each voter's next preferences among remaining candidates (1 and 4). Let's check each voter whose first preference was candidate2: Farid (15), Carlos (24), Priya (13). Their rankings are:
+
+- Farid: order: 2 > 3 > 1 > 4. After eliminating 2, next preference among remaining candidates {1,4,3? but 3 eliminated} is candidate3 (rank2) but 3 eliminated too, then candidate1 (rank3). So Farid switches to candidate1.
+
+- Carlos: rank order: 2 > 1 > 4 > 3. After eliminating 2, next is candidate1. So Carlos goes to candidate1.
+
+- Priya: order: 2 > 1 > 3 > 4. After eliminating 2, candidate1 next. So Priya goes to candidate1.
+
+Thus weight 15+24+13 = 52 goes to candidate1. So candidate1's weight becomes original 90 + 52 = 142. Candidate4 stays 288. Now candidate1 (142) vs candidate4 (288). Candidate4 wins. So IRV also yields candidate4.
+
+Thus any plausible method yields candidate 4.
+
+Thus answer: Winner: 4.
+
+Now final: we need to end the response with exactly "Winner: <candidate number>".
+
+Thus will output: Winner: 4.
+
+Now they might also want a short explanation before that line. But they only require final line. The instruction: "End your response with exactly this line: Winner: <candidate number>" So we must include explanation then final line. Ensure final line is exactly "Winner: 4". No extra spaces. Ensure no trailing spaces? Possibly okay.
+
+Thus answer:
+
+Candidate4 wins.
+
+Will include short justification. Output final line.

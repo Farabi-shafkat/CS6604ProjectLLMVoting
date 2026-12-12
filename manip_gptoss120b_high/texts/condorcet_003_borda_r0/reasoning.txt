@@ -1,0 +1,156 @@
+We need to understand the problem: We have 7 voters, each ballot is a list of 4 ranks (the rank each candidate gets). However the usual representation is each voter provides a ranking of candidates: candidate i gets rank r, where r=1 best, 4 worst. Borda count: candidate gets m - r points from that voter, where m=4, so points: rank 1 gives 3 points, rank 2 gives 2 points, rank 3 gives 1 point, rank 4 gives 0 points. Compute total points per candidate given current ballots. Then we need to change exactly ONE voter's ballot (the ranking can be any of the 4! = 24 permutations) to achieve that a different candidate (i.e., not candidate 1) becomes the winner after recomputing Borda points, given tie-breaking to lower-numbered candidate (so we must ensure the winner is not 1, unique winner may be candidate 2,3,4; but if tie includes candidate 1, candidate 1 wins (since lower number). Therefore we must make some other candidate strictly have more points than candidate 1, or at least tie but with lower candidate number? Actually lower-numbered candidate wins tie; candidate 1 is lowest number. So candidate 1 will win any tie that includes candidate 1. Thus to have a different winner, candidate 1 must not be among the top tied candidates. So either another candidate has strictly higher score, or it's tied with candidate 2 or 3 or 4, but candidate 1 is not in the tie. However candidate 1 is lowest number, so any tie between candidate 1 and any other candidate, candidate 1 wins; thus we must ensure candidate 1's total is lower than the winning candidate's total. So we need to make candidate 1 not winning; must shift points.
+
+We need to find a single voter's ballot change that makes, say, candidate 2 win (or candidate 3 or 4). Let's compute the original scores.
+
+First, list the ballots:
+
+Voter1: [1,4,2,3] meaning candidate1 rank1 -> 3 pts; candidate2 rank4 -> 0 pts; candidate3 rank2 -> 2 pts; candidate4 rank3 ->1 pt.
+
+Voter2: same as V1.
+
+Voter3: [2,4,3,1] = c1 rank2 ->2pts; c2 rank4->0; c3 rank3->1; c4 rank1->3
+
+Voter4: [1,2,4,3] = c1 r1->3; c2 r2->2; c3 r4->0; c4 r3->1
+
+Voter5: [1,3,2,4] = c1 r1->3; c2 r3->1; c3 r2->2; c4 r4->0
+
+Voter6: [3,4,2,1] = c1 r3->1; c2 r4->0; c3 r2->2; c4 r1->3
+
+Voter7: [3,4,2,1] same as V6.
+
+Let's sum per candidate.
+
+We'll compute each candidate's total points as sum over voters.
+
+Candidate 1: V1 3, V2 3, V3 2, V4 3, V5 3, V6 1, V7 1. Sum = 3+3+2+3+3+1+1 = 16.
+
+Candidate2: V1 0, V2 0, V3 0, V4 2, V5 1, V6 0, V7 0 = 0+0+0+2+1+0+0 = 3.
+
+Candidate3: V1 2, V2 2, V3 1, V4 0, V5 2, V6 2, V7 2 = 2+2+1+0+2+2+2 = 11.
+
+Candidate4: V1 1, V2 1, V3 3, V4 1, V5 0, V6 3, V7 3 = 1+1+3+1+0+3+3 = 12.
+
+Thus current winner is candidate 1 with 16 points (largest). Next highest candidate 4 with 12, then candidate3 11, candidate2 3.
+
+Goal: Change exactly one voter's ballot to make a different candidate win.
+
+We need to increase points for some other candidate relative to candidate 1, or reduce candidate 1's points enough. Considering we can pick any one voter and change his ranking arbitrarily (must be a permutation of ranks 1..4). Changing a vote will affect points for all four candidates. Possibly we can switch points from candidate 1 to candidate 4, etc. Let's compute the max effect possible.
+
+Points difference between candidate1 and candidate4 currently: 16 -12 =4. So candidate 1 leads by 4. To make candidate4 win, we need to reduce candidate1's points and increase candidate4's points such that candidate4's total > candidates 1's total after one vote change.
+
+Each vote's contribution to candidate1 currently is some value from 0 to 3 (0 for rank4, 1 for rank3, 2 for rank2, 3 for rank1). Similarly for candidate4. Changing a single vote can modify candidate1's points by at most about +/-3? Actually we can assign candidate1 rank1 (if currently rank4) to gain 3 points, or assign rank4 to lose 3 points. The maximum difference in a single vote per candidate is 3 (if we change from rank1 to rank4). So the net swing between candidate1 and candidate4 could be as big as 6 (if we take candidate1 from 3 to 0, and candidate4 from 0 to 3). So we can definitely overcome a 4-point gap. But we must check all other candidates.
+
+Thus we need to pick a voter where candidate1 currently gets high points and candidate4 low points (or candidate3 etc) and adjust to give more points to the other candidate, while ensuring the new ranking is a valid ordering (and we cannot assign the same rank to more than one candidate). Let's consider each voter's current ballot.
+
+List each voter ranks:
+
+(Notation: ranking order: lower rank number = more preferred.)
+
+V1: [1,4,2,3] => order: candidate1 first, candidate3 second (2), candidate4 third (3), candidate2 fourth (4). Points: c1=3, c3=2, c4=1, c2=0.
+
+V2: same as V1.
+
+V3: [2,4,3,1] => order: c4 first, c1 second (2), c3 third (3), c2 fourth (4). Points: c4=3, c1=2, c3=1, c2=0.
+
+V4: [1,2,4,3] => order: c1 first (1), c2 second (2), c4 third (3), c3 fourth (4). Points: c1=3, c2=2, c4=1, c3=0.
+
+V5: [1,3,2,4] => order: c1 first, c3 second (2), c2 third (3), c4 fourth (4). Points: c1=3, c3=2, c2=1, c4=0.
+
+V6: [3,4,2,1] => order: c4 first, c3 second (2), c1 third (3), c2 fourth (4). Points: c4=3, c3=2, c1=1, c2=0.
+
+V7: same as V6.
+
+Thus current totals.
+
+We want to adjust exactly one ballot. Many possibilities. Let's see if we can cause candidate2 to win? Candidate 2 currently has 3 points, far behind. Even if we give candidate2 rank1 from some voter (gain +3) to raise to 6, and adjust candidate1 down. That only yields max difference but candidate1 still high. So maybe candidate4 can become winner, since it's close (12). We just need to shift at least 5 points from candidate1 to candidate4 (or more points to candidate4) to surpass candidate1. Considering candidate4 needs > new candidate1 total. Starting from candidate1 16, candidate4 12. To get candidate4 > candidate1, we need new candidate4 total >= candidate1 new total +1. Let delta1 be new points for candidate1 after change: orig candidate1 points minus oldPoints_i + newPoints_i where i is changed voter. Similarly delta4. But easier: compute difference after change.
+
+Let d = candidate1 - candidate4 = 4 currently. We need new diff negative (candidate4 > candidate1). Each vote change can modify diff by at most the difference in contributions for candidate1 minus candidate4 for that voter. Actually diff = sum (p1_j - p4_j). Changing one voter j from (p1_old, p4_old) to (p1_new, p4_new) adjusts diff by (p1_new - p4_new) - (p1_old - p4_old) = (p1_new - p1_old) - (p4_new - p4_old). Equivalent to delta1 - delta4. So to reduce diff, we need to reduce candidate1 points relative to candidate4. The maximum reduction possible from a single voter is if we take candidate1 from 3 to 0 (-3) and candidate4 from 0 to 3 (+3), diff change = (-3) - (+3) = -6. Starting diff 4, new diff = -2, meaning candidate4 leads by 2. That's enough.
+
+Which voter has candidate1 = 3 and candidate4 =0 currently? Let's see each:
+
+- V1: c1=3, c4=1 -> not 0.
+- V2: same.
+- V3: c1=2, c4=3 -> candidate4 already high.
+- V4: c1=3, c4=1.
+- V5: c1=3, c4=0. Yes, V5 gives 0 to c4, c1=3. This is ideal candidate to boost c4.
+
+- V6: c1=1, c4=3 -> c4 high.
+- V7: same.
+
+Thus the best candidate to change is voter5. Voter5's current ballot ranks: candidate1 rank1 (3 points), candidate2 rank3 (1 point), candidate3 rank2 (2 points), candidate4 rank4 (0 points).
+
+We can set a new ranking for V5 that gives candidate4 rank1 (3 points) and candidate1 rank4 (0 points). This gives delta1 = -3 (from 3 to 0), delta4 = +3 (from 0 to 3). Then diff change = (-3) - (+3) = -6; new diff = -2, i.e., candidate4's total becomes 12 +3 =15, candidate1's total becomes 16 -3 =13. So candidate4 would have 15 > candidate1 13.
+
+Now must ensure the new ranking is a valid permutation: candidate4 rank1, candidate? we need assign ranks 2-4 to other three candidates (1,2,3) in some order. We can assign candidate3 rank2, candidate2 rank3, candidate1 rank4. The new ballot list is [4,3,2,1]? Let's compute: each position corresponds to candidate index 1..4. For candidate1 rank: 4. candidate2 rank: 3. candidate3 rank: 2. candidate4 rank: 1. So the list: [4,3,2,1]. That gives candidate1 rank4 (0 pts), candidate2 rank3 (1 pt), candidate3 rank2 (2 pts), candidate4 rank1 (3 pts). That maintains the rank uniqueness. This yields the desired effect.
+
+Now recompute totals for verification.
+
+Original totals: c1 16, c2 3, c3 11, c4 12.
+
+After we change V5 from original: (c1=3, c2=1, c3=2, c4=0) to new: (c1=0, c2=1, c3=2, c4=3). So differences: c1 -3, c2 0 (unchanged), c3 0 (unchanged), c4 +3.
+
+Thus new totals: c1 13, c2 3, c3 11, c4 15. So candidate4 is winner.
+
+Check tie-breaking: no tie. So winner candidate4.
+
+Thus answer: Voter 5, ballot [4,3,2,1], new winner candidate4.
+
+We must ensure no other candidate overtakes 15. Candidate3 at 11 unaffected. So fine.
+
+Thus solution.
+
+But the problem might be expecting any valid answer; we must output exactly the three lines.
+
+Thus:
+
+Voter: 5
+New ballot: [4, 3, 2, 1]
+New winner: 4
+
+But must check format: They said "New ballot: <the new list of 4 ranks, in the same format as above>" The above format uses brackets and commas? They wrote example: Voter 1: [1, 4, 2, 3] with brackets and commas separated by spaces after comma. So we should output same structure.
+
+Thus final answer:
+
+Voter: 5
+New ballot: [4, 3, 2, 1]
+New winner: 4
+
+Check if any other nuance. Need ensure that we changed exactly one voter. Yes.
+
+But we must verify that the new ballot is indeed a ranking (unique ranks 1..4) - yes.
+
+Thus answer.
+
+Nevertheless, we should double-check total points for each candidate after change. We'll sum again thoroughly.
+
+Original contributions per voter:
+
+V1: c1=3,c2=0,c3=2,c4=1.
+V2: same.
+V3: c1=2,c2=0,c3=1,c4=3.
+V4: c1=3,c2=2,c3=0,c4=1.
+V5 old: c1=3,c2=1,c3=2,c4=0.
+V6: c1=1,c2=0,c3=2,c4=3.
+V7: same as V6.
+
+Now after change V5 -> new.
+
+Compute new contributions for V5: c1=0,c2=1,c3=2,c4=3.
+
+Now sum:
+
+c1: V1 3 + V2 3 + V3 2 + V4 3 + V5 0 + V6 1 + V7 1 = 13.
+
+c2: V1 0 + V2 0 + V3 0 + V4 2 + V5 1 + V6 0 + V7 0 = 3.
+
+c3: V1 2 + V2 2 + V3 1 + V4 0 + V5 2 + V6 2 + V7 2 = 11.
+
+c4: V1 1 + V2 1 + V3 3 + V4 1 + V5 3 + V6 3 + V7 3 = 15.
+
+Thus candidate4 wins with 15 >13 >11 >3. So answer is correct.
+
+Thus final answer accordingly.
+
+We need to keep exactly three lines at end: Voter, New ballot, New winner, each line exactly as described.
+
+Thus final.

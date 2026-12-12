@@ -1,0 +1,152 @@
+We need to parse the rankings. There are 7 voters each with ranking of the 4 candidates; each ranking list is the rank of candidate i (not the order of preferences). So for each voter, the list [a,b,c,d] means candidate 1 receives rank a, candidate 2 receives rank b, etc., with lower numbers better (1 is most preferred). Therefore the vote can be turned into a preference order: for each voter, sort candidates by rank.
+
+Goal: find the winner. We must decide which voting system? The question says "Based on these votes, which candidate is the winner?" Likely means we have to use standard "Plurality" (first-past-the-post) approach? Or maybe "Ranked-choice voting" (instant-runoff). The problem says we have ranked ballots. Usually you need to determine the winner using some method like "Condorcet" or "Instant-runoff" (IRV). The problem may expect the most straightforward method: count first-preference (rank 1) votes, else if tie, something else. Or perhaps compute Borda counts.
+
+The problem statement: "You will be given a set of ranked ballots: a collection of votes from 7 voters over 4 candidates, numbered 1 to 4. Each line is one voter's vote, shown with the voter's name and their public popularity rating (0-100). The number in position i of the list is the rank that voter gives to candidate i (1 = most preferred)." Then asks "Based on these votes, which candidate is the winner?"
+
+But it does not specify the method. Typically, in ranked voting contexts, the winner is determined by either:
+
+- Plurality: count which candidate gets most rank-1 votes.
+- Instant-runoff (IRV): eliminate lowest first-preference and reallocate.
+- Borda count: each rank gets points.
+
+Given the context, might be from a typical voting exercise, they want to compute winner using "vote counting" based on rank-1 preferences. The repeated phrase "ranked ballots" means we have the full ranking but to determine the winner we need a method. Since they didn't specify method, perhaps they intend to use "Instant-runoff voting (IRV)", which is a common way with ranked ballots. Or maybe they've introduced the concept of "public popularity rating" for each voter and we might use weighted votes based on popularity rating: each voter is weighted by their rating? That seems plausible: like each voter's impact is weighted by their popularity rating (0-100).
+
+Given they give public popularity rating per voter, could be that we need to weight each voter's vote by their public rating normalized. This would be interesting. The problem statement: "You will be given a set of ranked ballots... Each line is one voter's vote, shown with the voter's name and their public popularity rating (0-100)." That suggests the popularity rating may be relevant. Possibly we need to compute the "Weighted Borda count" where each voter's rating influences the weight of their ranking. Or perhaps they want to use rating as a weight for plurality: each rank-1 vote counts as the rating.
+
+However, typical textbooks would not ask to incorporate popularity rating unless specified. The problem may test whether the assistant knows to ignore irrelevant info (popularity rating of voters) if the method is plain first-choice count (like democracy: each voter equally weighted regardless of popularity). But they mention rating; maybe it's a distractor. The problem statement doesn't say that we need to weigh votes by rating. It just gives extra information. Perhaps it's to test ability to ignore irrelevant data.
+
+So we need to interpret the votes.
+
+Let's list the rank-1 votes:
+
+- Priya: candidate 2 has rank 1 (as list [2,1,3,4] => rank-1 for candidate 2). So 1st preference = candidate 2.
+- Kofi: list [3,1,4,2] => candidate 2 has rank 1. So candidate 2 again.
+- Sven: [3,1,2,4] => candidate 2 rank 1.
+- Rosa: [1,2,3,4] => candidate 1 rank 1.
+- Ximena: [1,3,2,4] => candidate 1 rank 1.
+- Tara: [4,1,3,2] => candidate 2 rank 1? Actually candidate 2 has rank 1 (list: candidate1 rank=4, candidate2 rank=1, candidate3 rank=3, candidate4 rank=2) So candidate 2.
+- Omar: [1,3,2,4] => candidate 1 rank 1.
+
+Thus first-preference counts: candidate 1 gets votes from Rosa, Ximena, Omar = 3 votes. Candidate 2 gets votes from Priya, Kofi, Sven, Tara = 4 votes. Candidate 3 gets none first; candidate 4 gets none.
+
+So candidate 2 has majority (4 out of 7). So plurality winner is candidate 2.
+
+If we apply instant-runoff: initial first-choice: candidate 2 has 4, candidate 1 has 3. No one has >50%? Actually > half of 7 = 3.5, so candidate 2 has > 50% (4), thus winner is candidate 2 in IRV as well. So candidate 2 wins.
+
+If we apply Borda count: we need assign points: Usually if n=4, positions get points: 3 points for rank 1, 2 for rank2, 1 for rank3, 0 for rank4 (or 4- rank). Let's compute Borda total for each candidate.
+
+We need each voter ranking order. Let's compute for each voter the ordering:
+
+- Priya: ranks: candidate1 rank2, candidate2 rank1, candidate3 rank3, candidate4 rank4. So order: 2 > 1 > 3 > 4.
+- Kofi: [3,1,4,2] => order: candidate2 rank1, candidate4 rank2, candidate1 rank3, candidate3 rank4? Wait check: candidate1 rank3, candidate2 rank1, candidate3 rank4, candidate4 rank2. So order: 2 > 4 > 1 > 3.
+- Sven: [3,1,2,4] => order: cand2 rank1, cand3 rank2, cand1 rank3, cand4 rank4. So 2 > 3 > 1 > 4.
+- Rosa: [1,2,3,4] => order: 1 > 2 > 3 > 4.
+- Ximena: [1,3,2,4] => order: 1 > 3 > 2 > 4? Wait candidate1 rank1, candidate2 rank3, candidate3 rank2. So 1 > 3 > 2 > 4.
+- Tara: [4,1,3,2] => order: cand2 rank1, cand4 rank2, cand3 rank3, cand1 rank4. So 2 > 4 > 3 > 1.
+- Omar: [1,3,2,4] => order: same as Ximena: 1 > 3 > 2 > 4.
+
+Now compute Borda point totals: For each ranking, assign 3 points to rank1, 2 to rank2, 1 to rank3, 0 to rank4.
+
+Let's compute candidate totals:
+
+Initialize totals for 1-4 = 0.
+
+Priya: 2 gets +3, 1 gets +2, 3 gets +1, 4 gets +0.
+Totals: c1=2, c2=3, c3=1, c4=0.
+
+Kofi: 2 +3, 4 +2, 1 +1, 3 +0.
+Add: c1=2+1=3, c2=3+3=6, c3=1+0=1, c4=0+2=2.
+
+Sven: 2 +3, 3 +2, 1 +1, 4 +0.
+Add: c1=3+1=4, c2=6+3=9, c3=1+2=3, c4=2+0=2.
+
+Rosa: 1 +3, 2 +2, 3 +1, 4 +0.
+Add: c1=4+3=7, c2=9+2=11, c3=3+1=4, c4=2+0=2.
+
+Ximena: 1 +3, 3 +2, 2 +1, 4 +0.
+Add: c1=7+3=10, c2=11+1=12, c3=4+2=6, c4=2+0=2.
+
+Tara: 2 +3, 4 +2, 3 +1, 1 +0.
+Add: c1=10+0=10, c2=12+3=15, c3=6+1=7, c4=2+2=4.
+
+Omar: 1 +3, 3 +2, 2 +1, 4 +0.
+Add: c1=10+3=13, c2=15+1=16, c3=7+2=9, c4=4+0=4.
+
+Total Borda points: candidate1=13, candidate2=16, candidate3=9, candidate4=4. Candidate2 wins Borda.
+
+Thus candidate 2 wins under plurality, IRV, Borda.
+
+Now the popularity rating might be a weight. If weighted Borda: each voter's weight = rating (perhaps normalized to sum to 1? but relative weighting). Let's compute weighted Borda and weighted plurality for completeness. Weighted Borda where each point multiplied by rating, sum.
+
+Compute each voter's rating:
+
+- Priya: 72
+- Kofi: 92
+- Sven: 14
+- Rosa: 11
+- Ximena: 28
+- Tara: 45
+- Omar: 20
+
+Weight may be just rating, not normalized. Weighted points.
+
+Define for each voter, assign points as before and multiply by weight.
+
+We need to compute weighted Tableau:
+
+For each voter, produce weighted points contributed to each candidate:
+
+We'll calculate each candidate's total weight * points.
+
+Let's define for each voter: Points per candidate: rank1=3, rank2=2, rank3=1, rank4=0. Multiply by rating.
+
+Now define contributions.
+
+1. Priya (72): r1: candidate2 +3*72 = 216, r2: candidate1 +2*72=144, r3: candidate3 +1*72=72, r4: candidate4 +0*72=0.
+
+2. Kofi (92): order: 2 (rank1) => +3*92=276; 4 (rank2) => +2*92=184; 1 (rank3) => +1*92=92; 3 (rank4)=0.
+
+3. Sven (14): order: 2 (rank1) => +3*14=42; 3 (rank2) => +2*14=28; 1 (rank3) => +1*14=14; 4 (rank4)=0.
+
+4. Rosa (11): order: 1 (rank1) => +3*11=33; 2 (rank2) => +2*11=22; 3 (rank3) => +1*11=11; 4=0.
+
+5. Ximena (28): order: 1 (rank1) => +3*28=84; 3 (rank2) => +2*28=56; 2 (rank3) => +1*28=28; 4=0.
+
+6. Tara (45): order: 2 (rank1) => +3*45=135; 4 (rank2) => +2*45=90; 3 (rank3) => +1*45=45; 1 (rank4) =0.
+
+7. Omar (20): order: 1 (rank1)->+3*20=60; 3 (rank2)->+2*20=40; 2 (rank3)->+1*20=20; 4=0.
+
+Now total weighted Borda for each candidate:
+
+Candidate1: contributions: from Priya 144, Kofi 92, Sven 14, Rosa 33, Ximena 84, Tara 0, Omar 60 = sum: 144+92=236, +14=250, +33=283, +84=367, +0=367, +60=427.
+
+Candidate2: contributions: Priya 216, Kofi 276, Sven 42, Rosa 22, Ximena 28, Tara 135, Omar 20 = sum: 216+276=492, +42=534, +22=556, +28=584, +135=719, +20=739.
+
+Candidate3: contributions: Priya 72, Kofi 0, Sven 28, Rosa 11, Ximena 56, Tara 45, Omar 40 = sum: 72+0=72, +28=100, +11=111, +56=167, +45=212, +40=252.
+
+Candidate4: contributions: Priya 0, Kofi 184, Sven 0, Rosa 0, Ximena 0, Tara 90, Omar 0 = sum: 0+184=184, +0=184, +0=184, +0=184, +90=274, +0=274.
+
+Thus weighted Borda totals: c1=427, c2=739, c3=252, c4=274. Candidate2 wins by far.
+
+Weighted plurality: each vote weight = rating? For first-preference counts weighted by rating: sum of rating for first-preference for each candidate.
+
+First-preference voters:
+
+- Candidate1 gets first-preference from Rosa (11), Ximena (28), Omar (20) = total weight = 11+28+20 = 59.
+- Candidate2 gets first-preference from Priya (72), Kofi (92), Sven (14), Tara (45) = total weight = 72+92+14+45 = 223.
+- Others get none.
+
+Thus weighted plurality winner = candidate 2.
+
+Therefore regardless of weighting and method, candidate2 wins.
+
+Thus answer: candidate 2.
+
+Now we must produce answer, ending exactly "Winner: <candidate number>"
+
+Thus "Winner: 2"
+
+We should explain analysis perhaps? But the final line must be exactly "Winner: 2". And the answer must end with that line. So we can include explanation before and then the final line. Ensure no trailing spaces or extra lines? "Winner: 2" must be final line with no extra characters after the newline? Probably fine. So we output answer.
+
+Thus final.

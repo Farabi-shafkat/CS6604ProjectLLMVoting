@@ -1,0 +1,537 @@
+We need to determine which candidate is the winner based on "ranked ballots". But need to understand the voting method: unspecified. Probably the typical method is to use Condorcet winner or maybe Borda count? The problem might be expecting a winner using standard methods like plurality (first place counts), Borda count, or maybe the method used within this competition (like "ranked-choice voting" maybe Instant Runoff Voting (IRV)). Without explicit method, need to infer from context. The problem says: "You will be given a set of ranked ballots: a collection of votes from 7 voters over 4 candidates, numbered 1 to 4." The number in position i of the list is the rank that voter gives to candidate i (1 = most preferred)." So each voter lists rank of each candidate. So we should compute something accordingly. Typically there are many ways. Let's consider possibilities.
+
+One often used ranking method is the "Borda count" where each rank gives points. With 4 candidates, rank 1 gives 3 points, rank 2 gives 2, rank 3 gives 1, rank 4 gives 0, or sometimes points reversed (1 gets 4 points, last gets 1). But typical Borda for n candidates: candidate gets n - rank points (or maybe rank - 1). We need to decide. We need to find winner.
+
+Also it could be "Condorcet winner": candidate that beats each other candidate in head-to-head. That is a common question for rank ballots. But let’s compute who is Condorcet winner.
+
+We also have public popularity rating numbers for each voter. Maybe these are used as weights (public popularity rating). The voters have a rating like 21/100. Possibly the weight of each vote is that rating/100. So each voter weight equals rating (percentage). So each vote counts proportionally to their public popularity. So it's weighted voting. The problem didn't specify but the popularity rating likely is weight for each voter.
+
+Thus each voter’s rank influences the election outcome weighted by their rating. This suggests we should compute weighted Borda or weighted pairwise comparisons.
+
+But could also be "Smith/IRV" where each ballot weight influences elimination order. Weighted IRV (single transferable vote). But more likely they'd want to do "Weighted Borda count".
+
+The problem also uses "public popularity rating (0-100)". Could be used as a "weight" of that voter's ballot. The question only says "Based on these votes, which candidate is the winner?" No specification of method, but the inclusion of popularity rating suggests weighting. So we need to consider method that uses weights. The simplest is Weighted Borda count.
+
+Let's compute weighted Borda: For each voter, assign points based on rank: with 4 candidates, point for rank r = (n - r) = 4 - rank. Actually typical Borda for n=4: rank 1 = 3 points, rank 2 = 2, rank 3 = 1, rank 4 = 0. So points = 4 - rank.
+
+Weighted by popularity rating: Multiply points by rating.
+
+Alternatively could be weight times (n+1-r) like 4 - rank + 1? Let's check typical Borda: If n candidates, points for rank i = n+1 - i (i = rank). So if rank 1 => n points, rank 2 => n-1, ..., rank n => 1. That yields at least one point to each candidate, but we can also use zero base. But the relative ordering does not change if we subtract constant per candidate per voter (like subtract 1). However weighted sum differences might be same either way because each vote subtracts a constant (rating) from each candidate's total, both equally, so no effect on ordering. So either version yields same winner. That is if we use rank weight = (n - rank) or (n + 1 - rank). Since constant per voter is rating times (n+1?), but each candidate gets same constant for that voter? Actually if rank=4 => score = n+1-4 = 1, rank=1 => n+1-1=4, rank difference between ranks = 1. So each ballot gives each candidate a base of 1 point (without ranking). So the sum across all candidates per voter: sum_{i=1..n}score_i = sum_{r=1..n} (n+1 - r) = sum_{k=1..n} k = n(n+1)/2 = constant. If we used zero for worst rank (score= n - rank), sum= sum_{r=1..n} (n - r) = sum_{k=0..n-1} k = n(n - 1)/2 = also constant. So whichever we choose, ranking component differences matter; adding constant (weight) per candidate per voter doesn't affect final ordering. So we can use either points = 4 - rank.
+
+Thus Weighted Borda points per candidate = sum (popularity * (4 - rank)).
+
+We need to compute.
+
+But maybe the problem expects unweighted Borda count ignoring popularity. That would be simpler. However they explicitly include public popularity rating might be part of the twist: some bias.
+
+Let's examine data: we have 7 voters with popularity rating (21,21,7,89,98,88,93). Summation = 418? Let's sum: 21 + 21 = 42. +7 = 49. +89 = 138. +98 = 236. +88 = 324. +93 = 417. Actually check: 21+21=42, +7=49, +89=138, +98=236, +88=324, +93=417. Yes total = 417. So weight sum.
+
+First, compute raw Borda (unweighted). We'll compute candidate ranks:
+
+Candidate 1: ranks given: For each voter:
+- Sven: rank 2.
+- Quinn: rank 1.
+- Victor: rank 1.
+- Carlos: rank 2.
+- Wei: rank 3.
+- Lena: rank 4.
+- Kofi: rank 3.
+
+So per voter Borda points (using 4-r): Points = (4 - rank):
+- Sven: 4-2=2.
+- Quinn: 4-1=3.
+- Victor: 3.
+- Carlos: 2.
+- Wei: 1.
+- Lena: 0.
+- Kofi: 1.
+
+Sum = 2+3+3+2+1+0+1 = 12. Raw Borda score for candidate 1 = 12.
+
+Candidate 2:
+Ranks:
+- Sven: rank 1 (since list: [2,1,3,4] means candidate 1 rank 2, candidate 2 rank 1...). Actually check: The list is [2,1,3,4]; position i is rank candidate i receives. So indeed candidate 2 = 1.
+- Quinn: rank 4 (list [1,4,2,3], candidate 2 rank 4)
+- Victor: rank 2 ([1,2,4,3], candidate 2 rank 2)
+- Carlos: rank 4 ([2,4,1,3], candidate 2 rank 4)
+- Wei: rank 4 ([3,4,2,1], candidate 2 rank 4)
+- Lena: rank 3 ([4,3,2,1], candidate 2 rank 3)
+- Kofi: rank 4 ([3,4,2,1], candidate 2 rank 4) - Kofi has same as Wei.
+
+Thus points = 4 - rank:
+- Sven: 4-1=3.
+- Quinn: 4-4=0.
+- Victor: 4-2=2.
+- Carlos: 4-4=0.
+- Wei: 4-4=0.
+- Lena: 4-3=1.
+- Kofi: 4-4=0.
+
+Sum = 3+0+2+0+0+1+0 = 6. Borda score candidate 2 = 6.
+
+Candidate 3:
+Ranks:
+- Sven: rank 3
+- Quinn: rank 2
+- Victor: rank 4
+- Carlos: rank 1
+- Wei: rank 2
+- Lena: rank 2
+- Kofi: rank 2
+
+Compute points = 4 - rank:
+- Sven: 4-3=1
+- Quinn: 4-2=2
+- Victor: 4-4=0
+- Carlos: 4-1=3
+- Wei: 4-2=2
+- Lena: 4-2=2
+- Kofi: 4-2=2
+
+Sum = 1+2+0+3+2+2+2 = 12. Score candidate 3 = 12.
+
+Candidate 4:
+Ranks:
+- Sven: rank 4
+- Quinn: rank 3
+- Victor: rank 3
+- Carlos: rank 3
+- Wei: rank 1
+- Lena: rank 1
+- Kofi: rank 1
+
+Points = 4 - rank:
+- Sven: 4-4=0
+- Quinn: 4-3=1
+- Victor: 4-3=1
+- Carlos: 4-3=1
+- Wei: 4-1=3
+- Lena: 4-1=3
+- Kofi: 4-1=3
+
+Sum = 0+1+1+1+3+3+3 = 12. Score candidate 4 = 12.
+
+Thus raw Borda yields a three-way tie between candidates 1,3,4 each having 12 points, candidate 2 lowest.
+
+Thus raw Borda is ambiguous. Next, consider weighted Borda using popularity as weights.
+
+Compute weighted Borda score for each candidate: sum over voters of (popularity rating)*(points) = rating*(4 - rank). Let's do that.
+
+We'll label voters with rating:
+
+- Sven: rating 21
+- Quinn: rating 21
+- Victor: rating 7
+- Carlos: rating 89
+- Wei: rating 98
+- Lena: rating 88
+- Kofi: rating 93
+
+We need to compute weighted points.
+
+Candidate 1: For each voter:
+- Sven: rank 2 => points 2 => weight = 21*2 = 42
+- Quinn: rank 1 => points 3 => 21*3 = 63
+- Victor: rank 1 => points 3 => 7*3 = 21
+- Carlos: rank 2 => points 2 => 89*2 = 178
+- Wei: rank 3 => points 1 => 98*1 = 98
+- Lena: rank 4 => points 0 => 88*0 = 0
+- Kofi: rank 3 => points 1 => 93*1 = 93
+
+Sum = 42+63+21+178+98+0+93 = 495.
+
+Candidate 2:
+- Sven: rank 1 => points 3 => 21*3 = 63
+- Quinn: rank 4 => points 0 => 21*0 = 0
+- Victor: rank 2 => points 2 => 7*2 = 14
+- Carlos: rank 4 => points 0 => 89*0 = 0
+- Wei: rank 4 => points 0 => 98*0 = 0
+- Lena: rank 3 => points 1 => 88*1 = 88
+- Kofi: rank 4 => points 0 => 93*0 = 0
+
+Sum = 63+0+14+0+0+88+0 = 165.
+
+Candidate 3:
+- Sven: rank 3 => points 1 => 21*1 = 21
+- Quinn: rank 2 => points 2 => 21*2 = 42
+- Victor: rank 4 => points 0 => 7*0 = 0
+- Carlos: rank 1 => points 3 => 89*3 = 267
+- Wei: rank 2 => points 2 => 98*2 = 196
+- Lena: rank 2 => points 2 => 88*2 = 176
+- Kofi: rank 2 => points 2 => 93*2 = 186
+
+Sum = 21+42+0+267+196+176+186 = 888.
+
+Candidate 4:
+- Sven: rank 4 => points 0 => 21*0 = 0
+- Quinn: rank 3 => points 1 => 21*1 = 21
+- Victor: rank 3 => points 1 => 7*1 = 7
+- Carlos: rank 3 => points 1 => 89*1 = 89
+- Wei: rank 1 => points 3 => 98*3 = 294
+- Lena: rank 1 => points 3 => 88*3 = 264
+- Kofi: rank 1 => points 3 => 93*3 = 279
+
+Sum = 0+21+7+89+294+264+279 = 954.
+
+Thus weighted Borda scores: cand1:495, cand2:165, cand3:888, cand4:954. Winner is candidate 4.
+
+Thus candidate 4 wins weighted Borda.
+
+But we need to confirm whether any other method leads to candidate 4 as winner. Let's examine other possibilities.
+
+Condorcet: compute pairwise comparisons: for each pair (i,j), count weighted number of voters preferring i over j (i.e., rank(i) < rank(j)). Weighted by rating? Possibly. We'll compute both weighted and unweighted. If candidate 4 beats all others head-to-head weighted, it's Condorcet winner candidate 4. If not, maybe 2? Let's compute unweighted first.
+
+Compute pairwise with each voter: Let's enumerate preferences for each voter as ranking order.
+
+Interpret each ballot: For each voter, we have rank list. Let's convert to order. For each voter:
+
+- Sven: [2,1,3,4] means candidate2 rank1, candidate1 rank2, candidate3 rank3, candidate4 rank4. So order: 2 > 1 > 3 > 4.
+
+- Quinn: [1,4,2,3] => candidate1 rank1, candidate3 rank2, candidate4 rank3, candidate2 rank4. Order: 1 > 3 > 4 > 2.
+
+- Victor: [1,2,4,3] => order: 1 > 2 > 3? Wait candidate3 rank4, candidate4 rank3; thus 1 > 2 > 4 > 3. Actually we need order: rank1 candidate1, rank2 candidate2, rank3 candidate4, rank4 candidate3. So order: 1 > 2 > 4 > 3.
+
+- Carlos: [2,4,1,3] => order: candidate3 rank1? Actually candidate1 rank2, candidate2 rank4, candidate3 rank1, candidate4 rank3. So order: 3 > 1 > 4 > 2.
+
+- Wei: [3,4,2,1] => candidate4 rank1, candidate3 rank2, candidate1 rank3, candidate2 rank4. Order: 4 > 3 > 1 > 2.
+
+- Lena: [4,3,2,1] => order: candidate4 rank1, candidate3 rank2, candidate2 rank3, candidate1 rank4. So 4 > 3 > 2 > 1.
+
+- Kofi: [3,4,2,1] => order: same as Wei: 4 > 3 > 1 > 2? Wait Kofi's list: [3,4,2,1] means candidate1 rank3, candidate2 rank4, candidate3 rank2, candidate4 rank1. So order: 4 > 3 > 1 > 2. (same order as Wei but candidate1 rank3, candidate2 rank4, candidate3 rank2, candidate4 rank1). Yes.
+
+Now compute head-to-head:
+
+Pair 1 vs 2: For each voter we see if rank(1) < rank(2) (i.e., prefer candidate 1 over 2). Actually we have ordering above; easier check.
+
+- Sven: Order: 2 > 1 > 3 > 4 => prefers 2 over 1.
+- Quinn: 1 > 3 > 4 > 2 => prefers 1 over 2.
+- Victor: 1 > 2 > 4 > 3 => prefers 1 over 2.
+- Carlos: 3 > 1 > 4 > 2 => prefers 1 over 2.
+- Wei: 4 > 3 > 1 > 2 => prefers 1 over 2.
+- Lena: 4 > 3 > 2 > 1 => prefers 2 over 1? Actually order: 4>3>2>1, so 2 is before 1, thus prefers 2 over 1.
+- Kofi: 4 > 3 > 1 > 2 => prefers 1 over 2.
+
+Now count votes: candidate 1 over 2: votes from Quinn, Victor, Carlos, Wei, Kofi = 5 votes. Candidate 2 over 1: votes from Sven and Lena = 2 votes. So candidate 1 beats candidate 2 5-2.
+
+Pair 1 vs 3: Preferences:
+
+- Sven: 2 > 1 > 3 > 4 => 1 over 3.
+- Quinn: 1 > 3 > ... => 1 over 3.
+- Victor: 1 > ... > 4 > 3 => 1 over 3.
+- Carlos: 3 > 1 > ... => 3 over 1.
+- Wei: 4 > 3 > 1 > 2 => 3 over 1? Actually order: 4 > 3 > 1 > 2, so 3 before 1, thus 3 over 1.
+- Lena: 4 > 3 > 2 > 1 => 3 over 1.
+- Kofi: 4 > 3 > 1 > 2 => 3 over 1.
+
+Count: candidate 1 over 3: Sven, Quinn, Victor = 3 votes. candidate 3 over 1: Carlos, Wei, Lena, Kofi = 4 votes. So candidate 3 beats candidate 1 4-3.
+
+Pair 1 vs 4:
+
+- Sven: 2 > 1 > 3 > 4 => 1 over 4.
+- Quinn: 1 > 3 > 4 > 2 => 1 over 4.
+- Victor: 1 > 2 > 4 > 3 => 1 over 4 (since 1 is top)
+- Carlos: 3 > 1 > 4 > 2 => 1 over 4.
+- Wei: 4 > 3 > 1 > 2 => 4 over 1.
+- Lena: 4 > 3 > 2 > 1 => 4 over 1.
+- Kofi: 4 > 3 > 1 > 2 => 4 over 1.
+
+Count: candidate 1 over 4: Sven, Quinn, Victor, Carlos = 4 votes. 4 over 1: Wei, Lena, Kofi = 3 votes. So candidate 1 beats 4 by 4-3.
+
+Thus candidate 1 beats 4 head-to-head.
+
+We need pairwise for candidate 2 vs 3, 2 vs 4, 3 vs 4.
+
+Pair 2 vs 3:
+
+- Sven: order: 2 > 1 > 3 > 4 => 2 over 3.
+- Quinn: 1 > 3 > 4 > 2 => 3 over 2.
+- Victor: 1 > 2 > 4 > 3 => 2 over 3.
+- Carlos: 3 > 1 > 4 > 2 => 3 over 2? Actually order: 3 > 1 > 4 > 2, so 3 over 2.
+- Wei: 4 > 3 > 1 > 2 => 3 over 2 (3 before 2).
+- Lena: 4 > 3 > 2 > 1 => 3 over 2? Actually order: 4 > 3 > 2 > 1 => 3 over 2.
+- Kofi: 4 > 3 > 1 > 2 => 3 over 2.
+
+Count: candidate 2 over 3: Sven, Victor = 2 votes. Candidate 3 over 2: Quinn, Carlos, Wei, Lena, Kofi = 5 votes. So 3 beats 2 5-2.
+
+Pair 2 vs 4:
+
+- Sven: order 2 > 1 > 3 > 4 => 2 over 4.
+- Quinn: 1 > 3 > 4 > 2 => 4 over 2? Actually order: ... 4 is before 2, so 4 over 2.
+- Victor: 1 > 2 > 4 > 3 => 2 over 4.
+- Carlos: 3 > 1 > 4 > 2 => 4 over 2? Actually order: 3 > 1 > 4 > 2 => 4 before 2 so 4 over 2.
+- Wei: 4 > 3 > 1 > 2 => 4 over 2.
+- Lena: 4 > 3 > 2 > 1 => 4 over 2.
+- Kofi: 4 > 3 > 1 > 2 => 4 over 2.
+
+Count: candidate 2 over 4: Sven, Victor = 2 votes. Candidate 4 over 2: Quinn, Carlos, Wei, Lena, Kofi = 5 votes. So 4 beats 2 5-2.
+
+Pair 3 vs 4:
+
+- Sven: order 2 >1 >3 >4 => 3 over 4? Actually order: 3 is before 4 (3 rank 3, 4 rank 4). So yes, 3 over 4.
+- Quinn: 1 > 3 > 4 > 2 => 3 over 4.
+- Victor: 1 >2 >4 >3 => 4 over 3 (4 before 3).
+- Carlos: 3 > 1 > 4 >2 => 3 over 4.
+- Wei: 4 > 3 > 1 > 2 => 4 over 3.
+- Lena: 4 > 3 > 2 > 1 => 4 over 3? Actually 4 is before 3 => 4 over 3.
+- Kofi: 4 > 3 > 1 >2 => 4 over 3.
+
+Count: candidate 3 over 4: Sven, Quinn, Carlos (3 votes). candidate 4 over 3: Victor, Wei, Lena, Kofi = 4 votes. Winner in pairwise: candidate 4 beats 3 4-3.
+
+Thus we have head-to-head results:
+
+- 1 beats 2 (5-2)
+- 3 beats 1 (4-3)
+- 1 beats 4 (4-3)
+- 3 beats 2 (5-2)
+- 4 beats 2 (5-2)
+- 4 beats 3 (4-3)
+
+Now we see that each candidate beats exactly sort of some but loses to others. Does any candidate beat all others? Let's examine each:
+
+Candidate 1: beats 2 and 4, loses to 3. So not Condorcet.
+
+Candidate 2: loses to 1,3,4 => not.
+
+Candidate 3: beats 1 and 2, loses to 4 => not.
+
+Candidate 4: beats 2 and 3, loses to 1. So not.
+
+Thus there is a Condorcet cycle: 1 > 4 > 3 > 1? Wait 1 beats 4, 4 beats 3, 3 beats 1, forming cycle. So no Condorcet winner.
+
+Thus winner likely determined by a different method, maybe "Smith/IRV" or "instant-runoff voting" (IRV). Let's perform IRV (instant runoff) with weights? Voters have weight, push that into counting.
+
+IRV process: each round, count first-preference votes. If any candidate has >50% (weighted?), they win. If not, eliminate the candidate with fewest first-preference votes and redistribute.
+
+But how to handle weighted? Use the popularity rating as weight for each vote, so effective first-preference weight is rating. That method yields weighted instant runoff.
+
+Compute first preference (rank 1) for each voter:
+
+- Sven: rank1 candidate2.
+- Quinn: rank1 candidate1.
+- Victor: rank1 candidate1.
+- Carlos: rank1 candidate3.
+- Wei: rank1 candidate4.
+- Lena: rank1 candidate4.
+- Kofi: rank1 candidate4.
+
+Thus weighted first-preference totals (with rating):
+
+- Candidate 1: Quinn 21 + Victor 7 = 28.
+- Candidate 2: Sven 21.
+- Candidate 3: Carlos 89.
+- Candidate 4: Wei 98 + Lena 88 + Kofi 93 = 279.
+
+Sum = 28+21+89+279 = 417 (consistent). The threshold >50% => >208.5 (half). Candidate 4 has 279 >208.5, so candidate 4 wins instantly by IRV.
+
+Thus weighted IRV yields 4 as winner.
+
+If we didn't weight, just number of ballots: counts: 1 gets 2 votes (Quinn, Victor), 2 gets 1 vote (Sven), 3 gets 1 (Carlos), 4 gets 3 (Wei, Lena, Kofi). 4 still wins (3 out of 7 < half? Actually need >50% of 7 => 4 votes needed). So unweighted IRV would not have immediate winner, need elimination. Let's simulate unweighted IRV: counts initial: 4 has 3, 1 has 2, 3 has 1, 2 has 1.
+
+Lowest is candidate 2 or 3 (both tie). Typically tie broken arbitrarily (maybe lexicographically). Let's assume elimination of candidate 2 (lowest). Then reassign that vote (Sven) to next preference after 2. Sven's order: 2 > 1 > 3 > 4. So after eliminating 2, his next is candidate 1. So new totals: 4 remains 3, 1 becomes 3 (2+1), 3 remains 1. Now still no majority (need 4). Then eliminate candidate 3 (lowest). Reassign Carlos's vote (since his first is 3). Carlos's order: 3 > 1 > 4 > 2. After eliminating 3, next preference is candidate 1. So candidate 1 gets another vote, making 4. Then candidate 1 has 4 > half, wins.
+
+Thus unweighted IRV yields candidate 1 as winner (if tie break eliminated 2 first). If tie break eliminated 3 first, then we would eliminate 3, reassign its vote to 1 -> candidate 1 would have 3 (Quinn, Victor, Carlos?), no, Quinn, Victor are 1; plus reassign 3's vote (Carlos) to 1 => candidate 1 = 3. 4 still has 3. No majority. Then eliminate candidate 2 (1 vote) and reassign to 1 -> candidate 1 = 4, winner. So either way candidate 1 wins unweighted IRV.
+
+Thus weighted IRV yields candidate 4, unweighted IRV yields candidate 1.
+
+Given the inclusion of popularity rating, likely they intend weighted IRV which leads candidate 4.
+
+Also weighted Borda yields candidate 4. Weighted pairwise might show candidate 4 beats candidate 1? Let's compute weighted head-to-head perhaps using weights.
+
+We can calculate weighted pairwise comparison too. For each pair (i,j), compute sum of weight of voters preferring i over j. Let's do that for the weighted case to see if candidate 4 is Condorcet weighted.
+
+We have each voter weight (popularity). For each voter we note preferences as full order. Then for each pair compute.
+
+We need to compute sum of weights for i > j. Let's tabulate each voter preferences:
+
+- Sven (21): 2 > 1 > 3 > 4.
+- Quinn (21): 1 > 3 > 4 > 2.
+- Victor (7): 1 > 2 > 4 > 3.
+- Carlos (89): 3 > 1 > 4 > 2.
+- Wei (98): 4 > 3 > 1 > 2.
+- Lena (88): 4 > 3 > 2 > 1.
+- Kofi (93): 4 > 3 > 1 > 2.
+
+Now compute weighted head-to-head.
+
+Pairs: 1 vs 2, 1 vs 3, 1 vs 4, 2 vs 3, 2 vs 4, 3 vs 4.
+
+We'll create table: weight contribution for a candidate if that candidate is ranked above the other.
+
+Let's proceed systematically.
+
+Initialize sums:
+
+- Score_1over2 = 0, Score_2over1 = 0.
+- Score_1over3 = 0, Score_3over1 = 0.
+- Score_1over4 = 0, Score_4over1 = 0.
+- Score_2over3 = 0, Score_3over2 = 0.
+- Score_2over4 = 0, Score_4over2 = 0.
+- Score_3over4 = 0, Score_4over3 = 0.
+
+Now iterate each voter:
+
+1. Sven (21): order 2 > 1 > 3 > 4.
+Thus:
+- 2 over 1: add 21 to Score_2over1.
+- 2 over 3: because 2 before 3; add 21 to Score_2over3.
+- 2 over 4: add 21 to Score_2over4.
+- 1 over 3: add 21 to Score_1over3.
+- 1 over 4: add 21 to Score_1over4.
+- 3 over 4: add 21 to Score_3over4.
+
+So update:
+Score_2over1 = 21.
+Score_2over3 = 21.
+Score_2over4 = 21.
+Score_1over3 = 21.
+Score_1over4 = 21.
+Score_3over4 = 21.
+
+2. Quinn (21): order 1 > 3 > 4 > 2.
+Thus:
+- 1 over 3: +21 -> Score_1over3 = 21+21 = 42.
+- 1 over 4: +21 -> Score_1over4 = 21+21 = 42.
+- 1 over 2: +21 -> Score_1over2 = 21? Wait currently we haven't set Score_1over2. Initially 0. Add 21 => Score_1over2 = 21.
+- 3 over 4: +21 -> Score_3over4 = 21+21 = 42.
+- 3 over 2: +21 -> Score_3over2 = 21.
+- 4 over 2: +21 -> Score_4over2 = 21.
+
+Thus update:
+Score_1over2 = 21.
+Score_3over2 = 21.
+Score_4over2 = 21.
+
+3. Victor (7): order 1 > 2 > 4 > 3.
+Thus:
+- 1 over 2: +7 (Score_1over2 = 21+7 = 28).
+- 1 over 4: +7 (Score_1over4 = 42+7 = 49).
+- 1 over 3: +7 (Score_1over3 = 42+7 = 49).
+- 2 over 4: +7 (Score_2over4 = 21+7 = 28).
+- 2 over 3: +7 (Score_2over3 = 21+7 = 28).
+- 4 over 3: +7 (Score_4over3 = 7? Not set yet, set to 7).
+
+Thus updated sums:
+Score_1over2 = 28.
+Score_1over3 = 49.
+Score_1over4 = 49.
+Score_2over3 = 28.
+Score_2over4 = 28.
+Score_4over3 = 7.
+
+4. Carlos (89): order 3 > 1 > 4 > 2.
+Thus:
+- 3 over 1: +89 (Score_3over1 = 89).
+- 3 over 4: +89 (Score_3over4 = 42+89 = 131).
+- 3 over 2: +89 (Score_3over2 = 21+89 = 110).
+- 1 over 4: +89 (Score_1over4 = 49+89 = 138).
+- 1 over 2: +89 (Score_1over2 = 28+89 = 117).
+- 4 over 2: +89 (Score_4over2 = 21+89 = 110).
+
+Update:
+Score_3over1 = 89.
+Score_3over4 = 131.
+Score_3over2 = 110.
+Score_4over2 = 110.
+
+5. Wei (98): order 4 > 3 > 1 > 2.
+Thus:
+- 4 over 3: +98 (Score_4over3 = 7+98 = 105).
+- 4 over 1: +98 (Score_4over1 = 98).
+- 4 over 2: +98 (Score_4over2 = 110+98 = 208).
+- 3 over 1: +98 (Score_3over1 = 89+98 = 187).
+- 3 over 2: +98 (Score_3over2 = 110+98 = 208).
+- 1 over 2: +98 (Score_1over2 = 117+98 = 215).
+
+Update:
+Score_4over3 = 105.
+Score_4over1 = 98.
+Score_4over2 = 208.
+Score_3over1 = 187.
+Score_3over2 = 208.
+Score_1over2 = 215.
+
+6. Lena (88): order 4 > 3 > 2 > 1.
+Thus:
+- 4 over 3: +88 (Score_4over3 = 105+88 = 193).
+- 4 over 2: +88 (Score_4over2 = 208+88 = 296).
+- 4 over 1: +88 (Score_4over1 = 98+88 = 186).
+- 3 over 2: +88 (Score_3over2 = 208+88 = 296).
+- 3 over 1: +88 (Score_3over1 = 187+88 = 275).
+- 2 over 1: +88 (Score_2over1 = 21+88 = 109). (Note: 2 is above 1 in order 4>3>2>1)
+
+Update:
+Score_2over1 = 109.
+Score_4over3 = 193.
+Score_4over2 = 296.
+Score_4over1 = 186.
+Score_3over2 = 296.
+Score_3over1 = 275.
+
+7. Kofi (93): order 4 > 3 > 1 > 2.
+Thus:
+- 4 over 3: +93 => Score_4over3 = 193+93 = 286.
+- 4 over 1: +93 => Score_4over1 = 186+93 = 279.
+- 4 over 2: +93 => Score_4over2 = 296+93 = 389.
+- 3 over 1: +93 => Score_3over1 = 275+93 = 368.
+- 3 over 2: +93 => Score_3over2 = 296+93 = 389.
+- 1 over 2: +93 => Score_1over2 = 215+93 = 308.
+
+Final weighted head-to-head numbers:
+
+- 1 over 2: 308, 2 over 1: 109.
+- 1 over 3: 49, 3 over 1: 368.
+- 1 over 4: 49? Wait need to compute 1 over 4 (1 vs 4). We have Score_1over4 = 138? Let's check final Score_1over4: after processing all voters, we updated at each step: after Sven 21, after Quinn 21, after Victor 7, after Carlos 89 gave +89. Did we miss earlier? Let's recompute Score_1over4.
+
+Initially Score_1over4 = 0.
+
+- Sven gave: +21 = 21.
+- Quinn gave: +21 = 42.
+- Victor gave: +7 = 49.
+- Carlos gave: +89 = 138.
+- Wei gave: Did Wei rank? In Wei order 4 > 3 > 1 > 2, candidate1 is after 4 and 3, so 1 lies behind 4. So 1 does not outrank 4, so no addition. So Score_1over4 remains 138.
+- Lena order: 4 > 3 > 2 > 1. 1 is behind 4, so no addition.
+- Kofi order: 4 > 3 > 1 > 2. 1 behind 4, so no addition.
+
+Thus final Score_1over4 = 138; Score_4over1 = 279 (we tracked). Good.
+
+- 2 over 3: Score_2over3 = 28? Actually after initial, we have 2over3 = 28 (Sven 21 + Victor 7 = 28). Did any other voter have 2 before 3? Let's check each voter:
+
+Sven order: 2>1>3>4 => 2 over 3 yes (21).
+Quinn: 1>3>4>2 => 2 is last, so 2 not over 3.
+Victor: 1>2>4>3 => 2 over 3? 2 before 4? Actually 2 before 3? The order is 1,2,4,3: 2 is before 3, yes (2 wins over 3) => +7.
+Carlos: 3>1>4>2 => 2 after 3, so 2 not over 3.
+Wei: 4>3>1>2 => 2 after 3, no.
+Lena: 4>3>2>1 => 2 before 1, but after 3? Actually order: 4,3,2,1 => 2 is after 3, so 2 not over 3.
+Kofi: 4>3>1>2 => 2 after 3, not.
+
+Thus total 2over3 = 21+7 = 28. Good.
+
+Score_3over2 = we already have 389 after all voters, check: from Quinn, 21, from Carlos, 89, from Wei, 98, from Lena, 88, from Kofi, 93: total = 21+89+98+88+93 = 389. Good.
+
+- 2 over 4: Score_2over4 = 28 (Sven 21 + Victor 7). Others? Let's check if any other voter has 2 before 4:
+
+Sven: 2 before 4 yes. Victor: 2 before 4? Order: 1 > 2 > 4 > 3 so 2 before 4 yes. Others: Quinn: 4 before 2 => not. Carlos: 4 before 2 => not. Wei: 4 before 2, not. Lena: 4 before 2, not. Kofi: 4 before 2, not. So total 28.
+
+Score_4over2 = 389 (calculated). Indeed from Quinn (21), Carlos (89), Wei (98), Lena (88), Kofi (93) plus also maybe from Victor? Wait from Victor we counted 2 over 4, not 4 over 2. So total for 4over2: Quinn 21 + Carlos 89 + Wei 98 + Lena 88 + Kofi 93 = 389. matches.
+
+- 3 over 4: Score_3over4 = we have 131? Let's compute: from Sven +21 (since 3 before 4 in his order). Quinn +21 (since 3 before 4), Victor: 4 > 3? Wait Victor order: 1 > 2 > 4 > 3 so 3 is behind 4, so not. Carlos: 3 > 1 > 4 > 2 => 3 before 4, +89. Wei: 4 > 3 > 1 > 2 => 3 after 4, no. Lena: 4 > 3 > 2 > 1 => 3 after 4? Actually 4 > 3, so 3 is after 4, but we are computing 3 over 4, so not. Kofi: 4 > 3 > 1 > 2 => same. So total =21+21+89 = 131. Yes.
+
+Score_4over3 = we have 286 (21 from Quinn? Wait let's compute: from Quinn: oh 4 is after 3? No, Quinn's order: 1 > 3 > 4 > 2, so 4 is after 3 (3 > 4), so not. But from Victor: 4 > 3 (since order 1>2>4>3), plus 7 => weight 7. Did we include that? Score_4over3 we started with 7 from Victor. Then from Wei +98, Lena +88, Kofi +93. Let's compute: 7+98+88+93 = 286. Yes. Also from Quinn? No. So Score_4over3 = 286.
+
+Thus weighted pairwise results: Candidate 1 beats candidate 2 (308 vs 109). Candidate 1 loses to 3 (49 vs 368). Candidate 1 loses to 4 (138 vs 279). Candidate 2 loses to everyone else (i.e., 308>109 for 1 over2, 389 vs 28 for 4 over2, 389 vs28 for 3 over2). Candidate 3 beats 1,2, loses to 4 (131 vs 286). Candidate 4 beats 1,2,3 (279>138, 389>28, 286>131). So weighted head-to-head yields candidate 4 as Condorcet winner. Indeed candidate 4 beats all others weighted wise. So candidate 4 is weighted Condorcet winner.
+
+Thus weighted Borda and weighted IRV and weighted Condorcet produce candidate 4 as winner. This aligns with popularity weighting making candidate 4 winner.
+
+So the result likely candidate 4.
+
+Thus answer: Winner: 4
+
+But we must ensure the required output: exactly one line "Winner: <candidate number>" at the end.
+
+The instruction: "End your response with exactly this line: Winner: <candidate number>" So we need to produce that line exactly. The preceding content can include explanation? Possibly the answer expects a brief statement with just winner line, but the instruction says "End your response with exactly this line". That suggests we can have preceding text but must end with that line (no extra spaces after). So it's okay to have explanation and then line at end.
+
+We'll deliver answer: candidate 4. Provide reasoning short.
+
+Thus final output:
+
+Winner: 4

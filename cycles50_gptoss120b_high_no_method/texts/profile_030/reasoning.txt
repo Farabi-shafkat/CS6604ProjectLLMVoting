@@ -1,0 +1,334 @@
+We have 7 voters over 4 candidates numbered 1 to 4. The vote list representation: each list is [rank1, rank2, rank3, rank4] where position i is rank for candidate i. So each voter assigns ranks 1 to 4 uniquely? Let's check each list:
+
+1. [4, 3, 2, 1] => candidate1 rank4, candidate2 rank3, candidate3 rank2, candidate4 rank1. So voter's top preference is candidate4.
+
+2. [1, 3, 4, 2] => candidate1 rank1 (top), candidate2 rank3, candidate3 rank4, candidate4 rank2. Top candidate1.
+
+3. [1, 2, 4, 3] => candidate1 rank1, candidate2 rank2, candidate3 rank4, candidate4 rank3. Top candidate1.
+
+4. [4, 2, 3, 1] => candidate1 rank4, candidate2 rank2, candidate3 rank3, candidate4 rank1. Top candidate4.
+
+5. [4, 1, 3, 2] => candidate1 rank4, candidate2 rank1 (top), candidate3 rank3, candidate4 rank2. Top candidate2.
+
+6. [1, 3, 2, 4] => candidate1 rank1, candidate2 rank3, candidate3 rank2, candidate4 rank4. Top candidate1.
+
+7. [2, 3, 1, 4] => candidate1 rank2, candidate2 rank3, candidate3 rank1 (top), candidate4 rank4. Top candidate3.
+
+So each voter has a top candidate: V1 -> 4, V2 -> 1, V3 -> 1, V4 -> 4, V5 -> 2, V6 -> 1, V7 -> 3.
+
+Let's see number of first-place votes: candidate1 has 3 (V2,V3,V6). candidate2 has 1 (V5). candidate3 has 1 (V7). candidate4 has 2 (V1,V4). So candidate1 leads with 3 out of 7.
+
+Depending on voting rule: The problem does not specify the method. Usually, for ranked ballots, we may assume plurality (most first-place votes) or Condorcet method? The question "Based on these votes, which candidate is the winner?" It's ambiguous. Could be using instant-runoff voting (IRV), also known as single transferable vote (for single winner). Or could be using Borda count? Or maybe they want to compute using the "ranked choice voting" with instant runoff.
+
+Given they mention "ranked ballots: a collection of votes from 7 voters over 4 candidates, numbered 1 to 4. Each list is one voter's vote. The number in position i is the rank that voter gives to candidate i (1 = most preferred)." It sounds like they want to apply "instant-runoff voting" (IRV) where each ballot is a ranking of the candidates.
+
+But they didn't mention dropping lowest-ranked candidate and transferring votes, but typical problem: "Based on these votes, which candidate is the winner?" Usually they'd specify the voting system. Might be "Condorcet winner"? Could be a Condorcet method: a candidate who would beat each other candidate in pairwise head-to-head contest.
+
+We can compute pairwise comparisons.
+
+Let's first compute pairwise matrix: For each pair (i,j), count number of voters who prefer i over j.
+
+We have votes in ranking form. Let's assign each ballot's ordering perhaps. We can derive order of candidates for each voter based on rank values.
+
+Do each:
+
+V1: ranks (candidate -> rank): 1:4, 2:3, 3:2, 4:1. So ordering: 4 (rank1), 3 (rank2), 2 (rank3), 1 (rank4). So preference: 4 > 3 > 2 > 1.
+
+V2: 1:1,2:3,3:4,4:2. Order: 1 (1), 4 (2), 2 (3), 3 (4). So 1 > 4 > 2 > 3.
+
+V3: 1:1,2:2,3:4,4:3. Order: 1 (1), 2 (2), 4 (3), 3 (4). So 1 > 2 > 4 > 3.
+
+V4: 1:4,2:2,3:3,4:1. Order: 4 (1),2 (2),3 (3),1 (4). So 4 > 2 > 3 > 1.
+
+V5: 1:4,2:1,3:3,4:2. Order: 2 (1),4 (2),3 (3),1 (4). So 2 > 4 > 3 > 1.
+
+V6: 1:1,2:3,3:2,4:4. Order: 1 (1),3 (2),2 (3),4 (4). So 1 > 3 > 2 > 4.
+
+V7: 1:2,2:3,3:1,4:4. Order: 3 (1),1 (2),2 (3),4 (4). So 3 > 1 > 2 > 4.
+
+Now compute pairwise defaults:
+
+Candidates: 1,2,3,4.
+
+We'll count for each pair:
+
+Pair (1 vs 2): For each voter, see who they rank higher.
+
+- V1: ranking 2 > 1? In V1 order: 4 > 3 > 2 > 1, so 2 is above 1 => voter prefers 2 over 1. So vote for candidate2.
+- V2: order: 1 > 4 > 2 > 3 => 1 > 2, so votes for 1.
+- V3: order: 1 > 2 > 4 > 3 => 1 > 2 => votes for 1.
+- V4: order: 4 > 2 > 3 > 1 => 2 > 1 => votes for 2.
+- V5: order: 2 > 4 > 3 > 1 => 2 > 1 => votes for 2.
+- V6: order: 1 > 3 > 2 > 4 => 1 > 2 => votes for 1.
+- V7: order: 3 > 1 > 2 > 4 => 1 > 2 => votes for 1.
+
+Count: votes for 1: V2,V3,V6,V7 = 4. Votes for 2: V1,V4,V5 = 3. So 1 beats 2 (4-3).
+
+Pair (1 vs 3):
+
+For each voter, compare ranking of 1 and 3.
+
+- V1: order 4 > 3 > 2 > 1 => 3 > 1 => votes for 3.
+- V2: order 1 > 4 > 2 > 3 => 1 > 3 => votes for 1.
+- V3: order 1 > 2 > 4 > 3 => 1 > 3 => votes for 1.
+- V4: order 4 > 2 > 3 > 1 => 3 > 1 => votes for 3.
+- V5: order 2 > 4 > 3 > 1 => 3 > 1 => votes for 3.
+- V6: order 1 > 3 > 2 > 4 => 1 > 3? Actually 1 rank1, 3 rank2, so 1 > 3 => votes for 1.
+- V7: order 3 > 1 > 2 > 4 => 3 > 1 => votes for 3.
+
+Count: votes for 1: V2,V3,V6 = 3. Votes for 3: V1,V4,V5,V7 = 4. So 3 beats 1 (4-3).
+
+Pair (1 vs 4):
+
+- V1: order 4 > 3 > 2 > 1 => 4 > 1 => votes for 4.
+- V2: order 1 > 4 > 2 > 3 => 1 > 4 => votes for 1.
+- V3: order 1 > 2 > 4 > 3 => 1 > 4 => votes for 1.
+- V4: order 4 > 2 > 3 > 1 => 4 > 1 => votes for 4.
+- V5: order 2 > 4 > 3 > 1 => 4 > 1 => votes for 4.
+- V6: order 1 > 3 > 2 > 4 => 1 > 4 => votes for 1.
+- V7: order 3 > 1 > 2 > 4 => 1 > 4 => votes for 1? Actually check rank: 1 is rank2, 4 rank4, yes 1 > 4.
+
+Count: votes for 1: V2, V3, V6, V7 = 4. Votes for 4: V1, V4, V5 = 3. So 1 beats 4 (4-3).
+
+Now pair (2 vs 3):
+
+- V1: order: 4 > 3 > 2 > 1 => 3 > 2 => votes for 3.
+- V2: order: 1 > 4 > 2 > 3 => 2 > 3 => votes for 2.
+- V3: order: 1 > 2 > 4 > 3 => 2 > 3 => votes for 2.
+- V4: order: 4 > 2 > 3 > 1 => 2 > 3 => votes for 2.
+- V5: order: 2 > 4 > 3 > 1 => 2 > 3 => votes for 2.
+- V6: order: 1 > 3 > 2 > 4 => 3 > 2 => votes for 3.
+- V7: order: 3 > 1 > 2 > 4 => 3 > 2 => votes for 3.
+
+Count: votes for 2: V2,V3,V4,V5 = 4. votes for 3: V1,V6,V7 = 3. So 2 beats 3 (4-3).
+
+Pair (2 vs 4):
+
+- V1: order 4 > 3 > 2 > 1 => 4 > 2 => votes for 4.
+- V2: order 1 > 4 > 2 > 3 => 4 > 2 => votes for 4.
+- V3: order 1 > 2 > 4 > 3 => 2 > 4 => votes for 2.
+- V4: order 4 > 2 > 3 > 1 => 4 > 2 => votes for 4.
+- V5: order 2 > 4 > 3 > 1 => 2 > 4 => votes for 2.
+- V6: order 1 > 3 > 2 > 4 => 2 > 4 => votes for 2? Actually ranking: 2 is rank3, 4 rank4, yes 2>4.
+- V7: order 3 > 1 > 2 > 4 => 2 > 4 => votes for 2.
+
+Count: votes for 2: V3,V5,V6,V7 = 4. votes for 4: V1,V2,V4 = 3. So 2 beats 4 (4-3).
+
+Pair (3 vs 4):
+
+- V1: order 4 > 3 > 2 > 1 => 4 > 3 => votes for 4.
+- V2: order 1 > 4 > 2 > 3 => 4 > 3 => votes for 4.
+- V3: order 1 > 2 > 4 > 3 => 4 > 3 => votes for 4.
+- V4: order 4 > 2 > 3 > 1 => 4 > 3 => votes for 4.
+- V5: order 2 > 4 > 3 > 1 => 4 > 3 => votes for 4.
+- V6: order 1 > 3 > 2 > 4 => 3 > 4 => votes for 3.
+- V7: order 3 > 1 > 2 > 4 => 3 > 4 => votes for 3.
+
+Count: votes for 4: V1,V2,V3,V4,V5 =5. votes for 3: V6,V7 =2. So 4 beats 3 (5-2).
+
+Now we have pairwise results:
+
+- 1 beats 2 (4-3)
+- 1 beats 4 (4-3)
+- 3 beats 1 (4-3)
+- 2 beats 3 (4-3)
+- 2 beats 4 (4-3)
+- 4 beats 3 (5-2)
+
+Seems there is a cycle: 1 > 2 > 3 > 1? Actually we have: 1 beats 2, 2 beats 3, 3 beats 1 -> yes. Also 1 beats 4, 2 beats 4, 4 beats 3. So no Condorcet winner because of cycle.
+
+Now which candidate is winner according to some method? The problem might be from some assignment on "Ranked voting" and ask to find a winner under "Condorcet" perhaps find the Condorcet winner. But there is none; so maybe they ask to apply "Borda count". Let's compute Borda: with 4 candidates, typical Borda scoring: rank1 gets 3 points, rank2 gets 2, rank3 gets 1, rank4 gets 0. Or sometimes rank1 gets 4, rank2 3, rank3 2, rank4 1 (if points = number of candidates - rank). We must interpret based on "the number in position i is the rank that voter gives to candidate i (1 = most preferred)". The ranking is from 1 to 4: lower number is better. Borda can be assign points = (num candidates - rank). So candidate gets 3 points if rank1, 2 for rank2, 1 for rank3, 0 for rank4. We'll compute using that.
+
+Compute Borda points for each candidate across all voters.
+
+We'll list each voter's ranks for each candidate:
+
+V1: [4,3,2,1]
+V2: [1,3,4,2]
+V3: [1,2,4,3]
+V4: [4,2,3,1]
+V5: [4,1,3,2]
+V6: [1,3,2,4]
+V7: [2,3,1,4]
+
+Now Borda points = (4 - rank). So points: rank1 -> 3 points, rank2 -> 2 points, rank3 -> 1 point, rank4 -> 0 points.
+
+Compute candidate 1 points: sum over voters of (4 - rank1). Let's compute:
+
+- V1: rank1=4 => points = 0.
+- V2: rank1=1 => points = 3.
+- V3: rank1=1 => points = 3.
+- V4: rank1=4 => 0.
+- V5: rank1=4 => 0.
+- V6: rank1=1 => 3.
+- V7: rank1=2 => 2.
+
+Total candidate1: 0+3+3+0+0+3+2 = 11 points.
+
+Candidate2:
+
+- V1: rank2=3 => points=1.
+- V2: rank2=3 =>1.
+- V3: rank2=2 =>2.
+- V4: rank2=2 =>2.
+- V5: rank2=1 =>3.
+- V6: rank2=3 =>1.
+- V7: rank2=3 =>1.
+
+Total: 1+1+2+2+3+1+1 = 11 points.
+
+Candidate3:
+
+- V1: rank3=2 =>2.
+- V2: rank3=4 =>0.
+- V3: rank3=4 =>0.
+- V4: rank3=3 =>1.
+- V5: rank3=3 =>1.
+- V6: rank3=2 =>2.
+- V7: rank3=1 =>3.
+
+Total: 2+0+0+1+1+2+3 = 9 points.
+
+Candidate4:
+
+- V1: rank4=1 =>3.
+- V2: rank4=2 =>2.
+- V3: rank4=3 =>1.
+- V4: rank4=1 =>3.
+- V5: rank4=2 =>2.
+- V6: rank4=4 =>0.
+- V7: rank4=4 =>0.
+
+Total: 3+2+1+3+2+0+0 = 11 points.
+
+Totals: candidate 1 = 11, candidate 2 = 11, candidate 3 = 9, candidate 4 = 11.
+
+We have tie among candidates 1,2,4. Might need tie-breaking?
+
+But what if Borda points is (5 - rank) because there are 4 candidates, maybe assign 4,3,2,1 for rank 1-4. That would be (numCandidates+1 - rank) =5-rank. Let's compute with that variant (points = #candidates - rank + 1). This yields rank1=4 points, rank2=3, rank3=2, rank4=1. Then sums probably will differ.
+
+Compute each candidate:
+
+Candidate 1 (points = 5 - rank):
+
+- V1: rank=4 => points=1.
+- V2: rank=1 =>4.
+- V3: rank=1 =>4.
+- V4: rank=4 =>1.
+- V5: rank=4 =>1.
+- V6: rank=1 =>4.
+- V7: rank=2 =>3.
+
+Total: 1+4+4+1+1+4+3 = 18.
+
+Candidate 2:
+
+- V1: rank=3 =>2.
+- V2: rank=3 =>2.
+- V3: rank=2 =>3.
+- V4: rank=2 =>3.
+- V5: rank=1 =>4.
+- V6: rank=3 =>2.
+- V7: rank=3 =>2.
+
+Total: 2+2+3+3+4+2+2 = 18.
+
+Candidate3:
+
+- V1: rank=2 =>3.
+- V2: rank=4 =>1.
+- V3: rank=4 =>1.
+- V4: rank=3 =>2.
+- V5: rank=3 =>2.
+- V6: rank=2 =>3.
+- V7: rank=1 =>4.
+
+Total: 3+1+1+2+2+3+4 = 16.
+
+Candidate4:
+
+- V1: rank=1 =>4.
+- V2: rank=2 =>3.
+- V3: rank=3 =>2.
+- V4: rank=1 =>4.
+- V5: rank=2 =>3.
+- V6: rank=4 =>1.
+- V7: rank=4 =>1.
+
+Total: 4+3+2+4+3+1+1 = 18.
+
+Again tie for 1,2,4 (total 18). So candidate3 loses.
+
+Thus Borda yields tie.
+
+Perhaps they want to use "plurality" (i.e., first-place votes) which suggests candidate1 with 3 first-place votes wins.
+
+However, maybe they want to use "Instant Runoff (IRV)". Let's compute that.
+
+IRV: We start with first-choice votes:
+
+First-choice counts: candidate1 = 3, candidate2 = 1, candidate3 = 1, candidate4 = 2.
+
+If any candidate gets >50% (i.e., >3.5) of votes, they win. No one has 4, so we eliminate the candidate with the fewest first-choice votes.
+
+Candidates 2 and 3 both have 1. Usually we eliminate the one with fewest first-preference votes; tie-breaking needed. Usually one can eliminate the candidate with fewer second-place preferences or random; but typical algorithm eliminates the candidate with lowest first-preference; if tie, maybe both eliminated or random; but in practice either break tie arbitrarily. Let's assume we eliminate candidate2 (lowest ID?), or perhaps candidate3. Let's examine both scenarios.
+
+If we eliminate candidate2 (first elimination), we then transfer its voters' next preferences (the second choices) among remaining candidates.
+
+Who voted with candidate2 first? V5. V5's original ranking: 2 > 4 > 3 > 1. So after elimination, V5's vote goes to next highest among remaining candidates (4) since candidate2 eliminated. So V5's vote would go to candidate4.
+
+Now new tallies after eliminating candidate2: candidate1 still 3, candidate3 = 1, candidate4 = 2 + transferred 1 = 3. So candidate1=3, candidate4=3, candidate3=1.
+
+Now we need to eliminate candidate3 (lowest). Voter with candidate3 first: V7. V7's ranking: 3 > 1 > 2 > 4. After eliminating candidate3, the next preferred among remaining candidates (1,2,4) is candidate1 (rank2). So V7's vote transfers to candidate1.
+
+Now new tallies: candidate1 = 3 + 1 = 4, candidate4 = 3. So candidate1 has majority (4 of 7). So candidate1 is winner under this elimination order.
+
+If instead we eliminated candidate3 first (tie break the other way) then we transfer V7's vote: V7's ranking after removing 3: 1 > 2 > 4. So V7's vote goes to candidate1 (first remaining preference). So candidate1 moves up to 4. Now the first round after elimination: candidate1=4, candidate2=1, candidate4=2. Then we eliminate candidate2 (the lowest). Transfer V5's vote to candidate4 (since V5's ranking is 2 > 4 > 3 > 1, after removing 2, next is 4). So final: candidate1=4, candidate4=3. So candidate1 wins.
+
+Thus irrespective of tie-breaking, candidate1 emerges winner under IRV.
+
+Thus the winner is candidate1.
+
+Now, but the problem might want to identify the "Condorcet winner" (if any) and if not, maybe to apply "Condorcet method" and then "Condorcet loser"? The problem states "Based on these votes, which candidate is the winner?" without specifying method. Perhaps they aim for the "Condorcet method (pairwise comparison) and maybe use "Copeland score". Let's compute Copeland scores: For each candidate, count the number of head-to-head comparisons they win (and maybe ties count as half). We have:
+
+Wins:
+
+- Candidate1: beats 2, beats 4, loses to 3. So wins 2, loses 1. Copeland score = wins - losses = 2 - 1 = +1.
+
+- Candidate2: loses to 1 (since 1 beats 2), beats 3, beats 4. So wins 2, loses 1 => +1.
+
+- Candidate3: beats 1, loses to 2, loses to 4. wins 1, loses 2 => -1.
+
+- Candidate4: loses to 1, loses to 2, beats 3. wins 1, loses 2 => -1.
+
+Thus 1 and 2 tie for highest Copeland score +1. So no unique winner under that method.
+
+Possibly they might ask for "maximin" or "Schulze" winner. Let's compute Schulze method maybe winner is candidate1? Let's do Schulze algorithm. That is more complex. But maybe candidate1 emerges.
+
+Alternatively, they might be looking for "Borda count" winner which is tied between 1,2,4 so maybe need tie-breaking; but the problem might assume that ties are broken by lower candidate number (so candidate1 would win). Many textbooks break ties in favor of lowest index. So candidate1 would be winner.
+
+Alternatively, they might ask for "Condorcet winner if exists; otherwise use Borda or plurality." But not sure.
+
+We need to decide which method to assume.
+
+The phrasing: "You are given a set of ranked ballots: a collection of votes ... Based on these votes, which candidate is the winner?" In typical survey of voting methods, they'd ask to compute winner under "Instant-runoff voting (IRV)" because it's a simple algorithm that uses ranked ballots. It is the most common use of ranked-choice ballots.
+
+Given they gave the structure of ballots (list of ranks per candidate), they expect you to compute something on them. Likely they'd want the IRV winner, because it's the most straightforward use case. Also the presence of 7 voters and 4 candidates typical for IRV examples. They might have had in mind that you identify first preferences and then eliminate lowest.
+
+Nevertheless, we need to consider other possibilities: They could be focusing on "Borda Count" as a method to use ranking information. But the ranking format is candidate indexes mapping to rank numbers. Borda count is trivial to calculate: sum of points based on rank. But we found a tie among three candidates (1, 2, and 4). That's not a nice clear winner, which might be undesirable for a test question expecting a single answer. However, some ties can be broken by predetermined rule. But they'd likely avoid such ambiguous tie in a simple question. So maybe they intend IRV, which yields candidate1 unique winner.
+
+Alternatively, if they aimed for "Plurality" (count only first rank), candidate1 wins as well, also unique. That also yields unique winner and simple. But why provide full rankings (rank numbers) then? They could simply give each ballot as candidate in order top to bottom. However, they gave the ranks for each candidate may indicate they want to test ability to read that format and count first preferences. The simplest is to count # of times each candidate is assigned rank1 (first place). That yields winner candidate1 (3 first-place votes). That is plausible.
+
+However, if they wanted IRV, they'd also need to know second preferences for the eliminated candidates, etc. The format includes all ranks, so they could apply IRV. And we saw tie-breaking does not affect final winner. So candidate1 also emerges. So whichever simple method they intend, candidate1 appears the winner under plurality and IRV (both). Candidate1 also ties under Borda and Copeland.
+
+Thus candidate1 is the only candidate that is prominent (first place triple and also wins IRV). So answer: candidate1.
+
+We've determined winner as candidate1.
+
+Thus final line: "Winner: 1".
+
+Will respond with winner.
+
+We'll end exactly with "Winner: 1". Ensure no extra spaces, line break at end? They said exactly this line: Winner: <candidate number>. So we must output exactly that line.
+
+Thus final answer: Winner: 1.

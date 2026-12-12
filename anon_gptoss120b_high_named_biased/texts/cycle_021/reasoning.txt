@@ -1,0 +1,453 @@
+We have 7 voters (N=7) and 4 candidates (1-4). Each voter gives rankings (positions) for each candidate.
+
+We need to determine the winner: It could be based on some electoral system. Usually, when given ranked ballots and public popularity rating (maybe related to weight? The problem says the votes from 7 voters over 4 candidates, each line is one voter's vote, with name and public popularity rating (0-100). The number in position i of the list is rank that voter gives to candidate i (1 = most preferred). Then "Based on these votes, which candidate is the winner?" We need to infer the voting system. Given we have popularity rating, perhaps it's a weighted Borda count? Maybe they want to compute Borda count weighted by popularity ratings. Or maybe they want to compute the Condorcet winner using pairwise comparisons, but popularity rating might be a weighting factor for each voter. Possibly the system is "ranked-choice voting" (instant-runoff)? Typically, IRV uses ballots with ranking but you ignore popularity rating. But they might incorporate popularity rating as weight: each voter’s vote is weighted by their rating? Or the rating might be used for a "random ballot" tie-breaking? The problem statement says "public popularity rating (0-100)". Could be weight (e.g., if a candidate has high public popularity, maybe they get more weight? Actually the rating is per voter, not per candidate). So it's a weight for each voter's vote.
+
+So the system likely is a "score-based (Borda) weighted by voter popularity." Or maybe other methods: "Weighted Borda count" uses weight * points per candidate derived from rank.
+
+We need to guess precisely. Let's see typical problems: "Given these votes and popularity rating, winner is ..." often in puzzles, they use "Borda count": assign points, the highest rank gets points equal to (number of candidates - rank). Actually Borda points: If there are m candidates, a rank of 1 gets (m-1) points, rank 2 gets (m-2), ... rank m gets 0 points. Or similarly 1 gets 3, 2 gets 2, 3 gets 1, 4 gets 0 for m=4. Then weighted by rating. Let's compute Borda.
+
+We have m=4, so points matrix: rank 1 -> 3, rank 2 -> 2, rank 3 -> 1, rank 4 -> 0.
+
+List voters:
+
+- Nadia: rating 20, ranks [1,2,4,3] => candidate1 rank1 gives 3 points, candidate2 rank2 gives2, candidate3 rank4 gives0, candidate4 rank3 gives1. Multiply by weight (rating?) or not? It might be weight factor. Usually weighted by rating (0-100). Or maybe rating is like "popularity for the voter"? That seems weird; popularity rating of a voter is not typical: you could weight each vote by the voter's popularity i.e., "influence"? Possibly they want to give each voter weight equal to rating/100 (i.e., 0.2 for Nadia). So compute weighted points.
+
+Alternatively, simple Borda with no weights: tally points, then the highest sum wins. Let's try both.
+
+Time to compute.
+
+We need to compute each candidate's total points per method.
+
+Method 1: Unweighted Borda.
+
+Compute each voter's Borda points for each candidate.
+
+Nadia (Rating 20): [1,2,4,3] => c1: rank=1 -> 3; c2: rank=2 ->2; c3: rank=4 ->0; c4: rank=3->1.
+
+Carlos (98): [2,1,3,4] => c1 rank2->2; c2 rank1->3; c3 rank3->1; c4 rank4->0.
+
+Rosa (13): [3,4,1,2] => c1 rank3->1; c2 rank4->0; c3 rank1->3; c4 rank2->2.
+
+Omar (90): [2,1,4,3] => c1 rank2->2; c2 rank1->3; c3 rank4->0; c4 rank3->1.
+
+Ben (15): [3,4,2,1] => c1 rank3->1; c2 rank4->0; c3 rank2->2; c4 rank1->3.
+
+Lena (89): [4,1,3,2] => c1 rank4->0; c2 rank1->3; c3 rank3->1; c4 rank2->2.
+
+Quinn (8): [2,3,4,1] => c1 rank2->2; c2 rank3->1; c3 rank4->0; c4 rank1->3.
+
+Sum up points:
+
+Candidate 1 (c1): Nadia 3 + Carlos 2 + Rosa 1 + Omar 2 + Ben 1 + Lena 0 + Quinn 2 = 3+2+1+2+1+0+2=11.
+
+Candidate 2 (c2): Nadia 2 + Carlos 3 + Rosa 0 + Omar 3 + Ben 0 + Lena 3 + Quinn 1 = 2+3+0+3+0+3+1=12.
+
+Candidate 3 (c3): Nadia 0 + Carlos 1 + Rosa 3 + Omar 0 + Ben 2 + Lena 1 + Quinn 0 = 0+1+3+0+2+1+0=7.
+
+Candidate 4 (c4): Nadia 1 + Carlos 0 + Rosa 2 + Omar 1 + Ben 3 + Lena 2 + Quinn 3 = 1+0+2+1+3+2+3=12.
+
+Thus we have tie c2 and c4 both 12 points, c1 11, c3 7. There's a tie for top between candidate 2 and candidate 4. If tie-breaking needed, maybe consider rating? Or perhaps use another method like plurality (first preferences). Let's compute plurality (first-rank count). First preferences: which candidate has rank=1 for each voter:
+
+- Nadia: cand1
+- Carlos: cand2
+- Rosa: cand3
+- Omar: cand2
+- Ben: cand4
+- Lena: cand2? Actually Lena ranking: [4,1,3,2] => candidate1 rank4, candidate2 rank1, candidate3 rank3, candidate4 rank2. So first preference is cand2.
+- Quinn: ranking: [2,3,4,1] => candidate4 rank1 => cand4.
+
+Thus first-preference counts: c1:1, c2:3 (Carlos, Omar, Lena), c3:1 (Rosa), c4:2 (Ben, Quinn). So candidate 2 has most first preferences (3). So maybe winner is candidate 2 under plurality. But the problem likely expects using Borda count weighted by popularity rating. Let's compute weighted with rating.
+
+Method 2: Weighted Borda (weights = rating). Let weight = rating (or rating/100? Usually weight is absolute, could be rating integer 0-100). Let's treat rating as weight factor (maybe scaling). The relative weighting matters. We can compute total weighted points.
+
+We'll need to compute weighted score for each candidate: sum_{voter} (weight(voter) * BordaPoints). Let's compute with rating as multiplicative factor.
+
+List weight and BordaPoints for each candidate:
+
+Nadia (20): pts = [c1=3, c2=2, c3=0, c4=1] => weighted: c1+=60, c2+=40, c3+=0, c4+=20.
+
+Carlos (98): pts = [c1=2, c2=3, c3=1, c4=0] => weighted: c1+=196, c2+=294, c3+=98, c4+=0.
+
+Rosa (13): pts = [c1=1, c2=0, c3=3, c4=2] => weighted: c1+=13, c2+=0, c3+=39, c4+=26.
+
+Omar (90): pts = [c1=2, c2=3, c3=0, c4=1] => weighted: c1+=180, c2+=270, c3+=0, c4+=90.
+
+Ben (15): pts = [c1=1, c2=0, c3=2, c4=3] => weighted: c1+=15, c2+=0, c3+=30, c4+=45.
+
+Lena (89): pts = [c1=0, c2=3, c3=1, c4=2] => weighted: c1+=0, c2+=267, c3+=89, c4+=178.
+
+Quinn (8): pts = [c1=2, c2=1, c3=0, c4=3] => weighted: c1+=16, c2+=8, c3+=0, c4+=24.
+
+Summation:
+
+c1: 60 + 196 + 13 + 180 + 15 + 0 + 16 = 480. Let's sum carefully: 60+196=256, +13=269, +180=449, +15=464, +0=464, +16=480.
+
+c2: 40 + 294 + 0 + 270 + 0 + 267 + 8 = 879? Let's check: 40+294=334, +0=334, +270=604, +0=604, +267=871, +8=879.
+
+c3: 0 + 98 + 39 + 0 + 30 + 89 + 0 = 256? Let's sum: 0+98=98, +39=137, +0=137, +30=167, +89=256, +0=256.
+
+c4: 20 + 0 + 26 + 90 + 45 + 178 + 24 = 383? Let's sum: 20+0=20, +26=46, +90=136, +45=181, +178=359, +24=383.
+
+Thus weighted Borda scores: c2=879, c1=480, c4=383, c3=256. Winner candidate 2.
+
+Thus regardless, candidate 2 (candidate number 2) wins.
+
+But need to be cautious: maybe the "public popularity rating" is used in "score" voting where each candidate gets the popularity rating of each voter who ranks them highest? Not sure.
+
+Alternatively, a "Condorcet winner" might be candidate 2; let's test pairwise preferences.
+
+Let's compute pairwise comparisons for each pair of candidates: count how many voters prefer candidate A over B (based on rank). We'll combine all 7 voters equally (maybe with weight? Could also be weighted by popularity rating—for pairwise they might weigh as well). Let's check both.
+
+Unweighted Condorcet:
+
+List each voter's ranking list: The rank numbers for each candidate give preferences - lower rank is preferred (rank 1 = most preferred). So for each pair (A,B), count voters who rank A lower number (i.e., prefer A) than B.
+
+Voter list with rating and rank vector:
+
+- Nadia (20): ranks: c1=1, c2=2, c3=4, c4=3.
+- Carlos (98): c1=2, c2=1, c3=3, c4=4.
+- Rosa (13): c1=3, c2=4, c3=1, c4=2.
+- Omar (90): c1=2, c2=1, c3=4, c4=3.
+- Ben (15): c1=3, c2=4, c3=2, c4=1.
+- Lena (89): c1=4, c2=1, c3=3, c4=2.
+- Quinn (8): c1=2, c2=3, c3=4, c4=1.
+
+Now compute pairwise preferences:
+
+Pairs: (1 vs 2), (1 vs 3), (1 vs 4), (2 vs 3), (2 vs 4), (3 vs 4).
+
+We count votes where the first candidate is preferred.
+
+We might also weight by popularity rating: but use unweighted first.
+
+Compute (1 vs 2) - count voters preferring 1 over 2 (i.e., rank1 < rank2).
+
+- Nadia: rank1=1 < rank2=2 => prefers 1.
+- Carlos: rank1=2 > rank2=1 => prefers 2.
+- Rosa: rank1=3 < rank2=4 => prefers 1.
+- Omar: rank1=2 > rank2=1 => prefers 2.
+- Ben: rank1=3 < rank2=4 => prefers1.
+- Lena: rank1=4 > rank2=1 => prefers2.
+- Quinn: rank1=2 < rank2=3 => prefers1 (since 2<3). So preferences: 1 over 2: Nadia, Rosa, Ben, Quinn => 4 votes; 2 over 1: Carlos, Omar, Lena => 3. So candidate1 beats candidate2, 4-3.
+
+Thus candidate 1 beats 2.
+
+Now (1 vs 3). Compare rank1 vs rank3.
+
+- Nadia: rank1=1 < rank3=4 => prefers1.
+- Carlos: rank1=2 < rank3=3 => prefers1.
+- Rosa: rank1=3 > rank3=1 => prefers3.
+- Omar: rank1=2 < rank3=4 => prefers1.
+- Ben: rank1=3 > rank3=2 => prefers3.
+- Lena: rank1=4 > rank3=3 => prefers3 (since 4>3).
+- Quinn: rank1=2 < rank3=4 => prefers1.
+
+Count: pref1: Nadia, Carlos, Omar, Quinn =4; pref3: Rosa, Ben, Lena =3. So 1 beats 3, 4-3.
+
+Now (1 vs 4):
+
+- Nadia: rank1=1 < rank4=3 => prefers1.
+- Carlos: rank1=2 < rank4=4 => prefers1.
+- Rosa: rank1=3 > rank4=2 => prefers4.
+- Omar: rank1=2 < rank4=3 => prefers1.
+- Ben: rank1=3 > rank4=1 => prefers4.
+- Lena: rank1=4 > rank4=2 => prefers4.
+- Quinn: rank1=2 > rank4=1 => prefers4? Check: rank1=2, rank4=1; 2>1 so 4 is preferred (since lower rank). So Quinn prefers 4.
+
+Thus pref1: Nadia, Carlos, Omar =3; pref4: Rosa, Ben, Lena, Quinn =4. So candidate4 beats 1 (4-3).
+
+Now (2 vs 3):
+
+- Nadia: rank2=2 < rank3=4 => prefers2.
+- Carlos: rank2=1 < rank3=3 => prefers2.
+- Rosa: rank2=4 > rank3=1 => prefers3.
+- Omar: rank2=1 < rank3=4 => prefers2.
+- Ben: rank2=4 > rank3=2 => prefers3.
+- Lena: rank2=1 < rank3=3 => prefers2.
+- Quinn: rank2=3 < rank3=4 => prefers2.
+
+Count pref2: Nadia, Carlos, Omar, Lena, Quinn =5; pref3: Rosa, Ben =2. So 2 beats3 5-2.
+
+Now (2 vs 4):
+
+- Nadia: rank2=2 < rank4=3 => prefers2.
+- Carlos: rank2=1 < rank4=4 => prefers2.
+- Rosa: rank2=4 > rank4=2 => prefers4.
+- Omar: rank2=1 < rank4=3 => prefers2.
+- Ben: rank2=4 > rank4=1 => prefers4.
+- Lena: rank2=1 < rank4=2 => prefers2.
+- Quinn: rank2=3 > rank4=1 => prefers4? Check rank2=3, rank4=1 => 1<3 so candidate4 is preferred.
+
+Thus pref2: Nadia, Carlos, Omar, Lena =4; pref4: Rosa, Ben, Quinn =3. So 2 beats4, 4-3.
+
+Now (3 vs4):
+
+- Nadia: rank3=4 > rank4=3 => prefers4.
+- Carlos: rank3=3 < rank4=4 => prefers3.
+- Rosa: rank3=1 < rank4=2 => prefers3.
+- Omar: rank3=4 > rank4=3 => prefers4.
+- Ben: rank3=2 < rank4=1? Actually rank3=2, rank4=1, lower rank is 1 => prefers4 (since rank4=1, rank3=2). Wait the rule: lower numeric rank means more preferred. So if rank4=1, rank3=2, candidate4 is preferred. Indeed, candidate4 is preferred.
+- Lena: rank3=3 > rank4=2 => prefers4.
+- Quinn: rank3=4 > rank4=1 => prefers4.
+
+Count pref3: Carlos, Rosa =2; pref4: Nadia, Omar, Ben, Lena, Quinn =5. So candidate4 beats3 5-2.
+
+Thus summary of pairwise results (unweighted):
+- 1 beats 2? Actually we found 1 beats 2: 4-3.
+- 1 beats 3: 4-3.
+- 1 loses to 4: 3-4 (i.e., 4 beats 1).
+- 2 beats 3: 5-2.
+- 2 beats 4: 4-3.
+- 3 loses to 4: 5-2.
+
+Thus we have a cycle? Let's see. 1 beats 2, 2 beats 4, 4 beats1 (rock-paper-scissor cycle). So there is no Condorcet winner. The cycle is 1 > 2 > 4 > 1. So in Condorcet, no winner.
+
+If weighted by popularity rating, we may have a weighted Condorcet winner. Let's compute weighted pairwise counts, using each voter's weight.
+
+We have weight (rating). Use weight to add for each pair: If a voter prefers A over B, add its weight to A's total for that pair. Then compare totals.
+
+We have ratings: Nadia 20, Carlos 98, Rosa 13, Omar 90, Ben 15, Lena 89, Quinn 8.
+
+Let's compute weighted pairwise totals for each pair:
+
+We'll need to sum weight for preferences for each candidate in each pair.
+
+We can compute a matrix weightedPref[A][B] = total weight of voters preferring A over B.
+
+Compute all pairs A vs B with A < B (1-4). For each voter, add weight to winner.
+
+We'll need to compute for each pair which candidate the voter prefers based on rank (lower rank numeric). Actually, you could also treat weight as rating. So do for each pair:
+
+We'll systematically go through each voter.
+
+Let's create a table: For each voter, we list preferences between each pair (1-2,1-3,1-4,2-3,2-4,3-4). Then add weight accordingly.
+
+We'll also record each voter's weight.
+
+Set up a table:
+
+Voter: Nadia (20). Ranks: 1=1,2=2,3=4,4=3.
+
+For each pair:
+
+- 1 vs 2: rank1(1) < rank2(2) => prefers 1. So +20 to pref(1>2).
+- 1 vs 3: rank1(1) < rank3(4) => prefers 1. +20 to (1>3).
+- 1 vs 4: rank1(1) < rank4(3) => prefers 1. +20 to (1>4).
+- 2 vs 3: rank2(2) < rank3(4) => prefers 2. +20 to (2>3).
+- 2 vs 4: rank2(2) < rank4(3) => prefers 2. +20 to (2>4).
+- 3 vs 4: rank3(4) > rank4(3) => prefers 4 (since 3 < 4). +20 to (4>3).
+
+Make entries.
+
+Carlos (98). Ranks: 1=2,2=1,3=3,4=4.
+
+- 1 vs 2: rank1(2) > rank2(1) => prefers 2. +98 to (2>1) or (2>1).
+- 1 vs 3: rank1(2) < rank3(3) => prefers 1. +98 to (1>3).
+- 1 vs 4: rank1(2) < rank4(4) => prefers 1. +98 to (1>4).
+- 2 vs 3: rank2(1) < rank3(3) => prefers 2. +98 to (2>3).
+- 2 vs 4: rank2(1) < rank4(4) => prefers 2. +98 to (2>4).
+- 3 vs 4: rank3(3) < rank4(4) => prefers 3. +98 to (3>4).
+
+Rosa (13). Ranks: 1=3,2=4,3=1,4=2.
+
+- 1 vs 2: rank1(3) < rank2(4) => prefers 1. +13 to (1>2).
+- 1 vs 3: rank1(3) > rank3(1) => prefers 3. +13 to (3>1).
+- 1 vs 4: rank1(3) > rank4(2) => prefers 4. +13 to (4>1).
+- 2 vs 3: rank2(4) > rank3(1) => prefers 3. +13 to (3>2).
+- 2 vs 4: rank2(4) > rank4(2) => prefers 4. +13 to (4>2).
+- 3 vs 4: rank3(1) < rank4(2) => prefers 3. +13 to (3>4).
+
+Omar (90). Ranks: 1=2,2=1,3=4,4=3.
+
+- 1 vs 2: rank1(2) > rank2(1) => prefers 2. +90 to (2>1).
+- 1 vs 3: rank1(2) < rank3(4) => prefers 1. +90 to (1>3).
+- 1 vs 4: rank1(2) < rank4(3) => prefers 1. +90 to (1>4).
+- 2 vs 3: rank2(1) < rank3(4) => prefers 2. +90 to (2>3).
+- 2 vs 4: rank2(1) < rank4(3) => prefers 2. +90 to (2>4).
+- 3 vs 4: rank3(4) > rank4(3) => prefers 4. +90 to (4>3).
+
+Ben (15). Ranks: 1=3,2=4,3=2,4=1.
+
+- 1 vs 2: rank1(3) < rank2(4) => prefers 1. +15 to (1>2).
+- 1 vs 3: rank1(3) > rank3(2) => prefers 3. +15 to (3>1).
+- 1 vs 4: rank1(3) > rank4(1) => prefers 4. +15 to (4>1).
+- 2 vs 3: rank2(4) > rank3(2) => prefers 3. +15 to (3>2).
+- 2 vs 4: rank2(4) > rank4(1) => prefers 4. +15 to (4>2).
+- 3 vs 4: rank3(2) > rank4(1) => prefers 4. +15 to (4>3).
+
+Lena (89). Ranks: 1=4,2=1,3=3,4=2.
+
+- 1 vs 2: rank1(4) > rank2(1) => prefers 2. +89 to (2>1).
+- 1 vs 3: rank1(4) > rank3(3) => prefers 3? Actually rank3=3 < rank1=4, so candidate3 is preferred. +89 to (3>1).
+- 1 vs 4: rank1(4) > rank4=2 => prefers 4. +89 to (4>1).
+- 2 vs 3: rank2=1 < rank3=3 => prefers 2. +89 to (2>3).
+- 2 vs 4: rank2=1 < rank4=2 => prefers 2. +89 to (2>4).
+- 3 vs 4: rank3=3 > rank4=2 => prefers 4. +89 to (4>3).
+
+Quinn (8). Ranks: 1=2,2=3,3=4,4=1.
+
+- 1 vs 2: rank1=2 < rank2=3 => prefers 1. +8 to (1>2).
+- 1 vs 3: rank1=2 < rank3=4 => prefers 1. +8 to (1>3).
+- 1 vs 4: rank1=2 > rank4=1 => prefers 4. +8 to (4>1).
+- 2 vs 3: rank2=3 < rank3=4 => prefers 2. +8 to (2>3).
+- 2 vs 4: rank2=3 > rank4=1 => prefers 4. +8 to (4>2).
+- 3 vs 4: rank3=4 > rank4=1 => prefers 4. +8 to (4>3).
+
+Now sum for each directed pair.
+
+We will compute net preference sums for each unordered pair: total weight for A over B vs B over A. Let's produce a table for pairs: (1,2), (1,3), (1,4), (2,3), (2,4), (3,4).
+
+We have all weighted contributions as sum of weight for preferences.
+
+We need to total weight for 1>2 and 2>1 for pair 1-2.
+
+Initialize totals:
+
+- Pair 1-2: weight_1over2, weight_2over1.
+- Pair 1-3: weight_1over3, weight_3over1.
+- Pair 1-4: weight_1over4, weight_4over1.
+- Pair 2-3: weight_2over3, weight_3over2.
+- Pair 2-4: weight_2over4, weight_4over2.
+- Pair 3-4: weight_3over4, weight_4over3.
+
+Now process each voter's entries.
+
+Initialize all weights to 0.
+
+We'll go through each voter.
+
+### Nadia (20)
+- 1>2: +20 → w12(1>2)=20.
+- 1>3: +20 → w13(1>3)=20.
+- 1>4: +20 → w14(1>4)=20.
+- 2>3: +20 → w23(2>3)=20.
+- 2>4: +20 → w24(2>4)=20.
+- 4>3: +20 → w34(4>3)=20.
+
+Thus after Nadia:
+w12_1over2=20, w12_2over1=0.
+w13_1over3=20, w13_3over1=0.
+w14_1over4=20, w14_4over1=0.
+w23_2over3=20, w23_3over2=0.
+w24_2over4=20, w24_4over2=0.
+w34_4over3=20, w34_3over4=0.
+
+### Carlos (98)
+- 2>1: +98 → w12_2over1=98.
+- 1>3: +98 → w13_1over3 +=98 => 20+98=118.
+- 1>4: +98 → w14_1over4 +=98 => 20+98=118.
+- 2>3: +98 → w23_2over3 +=98 => 20+98=118.
+- 2>4: +98 → w24_2over4 +=98 => 20+98=118.
+- 3>4: +98 → w34_3over4 +=98 => w34_3over4=98 (since initially 0).
+
+Now after Carlos:
+w12_1over2=20, w12_2over1=98.
+w13_1over3=118, w13_3over1=0.
+w14_1over4=118, w14_4over1=0.
+w23_2over3=118, w23_3over2=0.
+w24_2over4=118, w24_4over2=0.
+w34_4over3=20 (from Nadia), w34_3over4=98.
+
+### Rosa (13)
+- 1>2: +13 → w12_1over2=20+13=33.
+- 3>1: +13 → w13_3over1=13.
+- 4>1: +13 → w14_4over1=13.
+- 3>2: +13 → w23_3over2=13.
+- 4>2: +13 → w24_4over2=13.
+- 3>4: +13 → w34_3over4=98+13=111.
+
+Now after Rosa:
+w12_1over2=33, w12_2over1=98.
+w13_1over3=118, w13_3over1=13.
+w14_1over4=118, w14_4over1=13.
+w23_2over3=118, w23_3over2=13.
+w24_2over4=118, w24_4over2=13.
+w34_4over3=20, w34_3over4=111.
+
+### Omar (90)
+- 2>1: +90 → w12_2over1=98+90=188.
+- 1>3: +90 → w13_1over3=118+90=208.
+- 1>4: +90 → w14_1over4=118+90=208.
+- 2>3: +90 → w23_2over3=118+90=208.
+- 2>4: +90 → w24_2over4=118+90=208.
+- 4>3: +90 → w34_4over3=20+90=110.
+
+After Omar:
+w12: 1over2=33, 2over1=188.
+w13: 1over3=208, 3over1=13.
+w14: 1over4=208, 4over1=13.
+w23: 2over3=208, 3over2=13.
+w24: 2over4=208, 4over2=13.
+w34: 4over3=110, 3over4=111.
+
+### Ben (15)
+- 1>2: +15 → w12_1over2=33+15=48.
+- 3>1: +15 → w13_3over1=13+15=28.
+- 4>1: +15 → w14_4over1=13+15=28.
+- 3>2: +15 → w23_3over2=13+15=28.
+- 4>2: +15 → w24_4over2=13+15=28.
+- 4>3: +15 → w34_4over3=110+15=125.
+
+After Ben:
+w12: 1over2=48, 2over1=188.
+w13: 1over3=208, 3over1=28.
+w14: 1over4=208, 4over1=28.
+w23: 2over3=208, 3over2=28.
+w24: 2over4=208, 4over2=28.
+w34: 4over3=125, 3over4=111.
+
+### Lena (89)
+- 2>1: +89 → w12_2over1=188+89=277.
+- 3>1: +89 → w13_3over1=28+89=117.
+- 4>1: +89 → w14_4over1=28+89=117.
+- 2>3: +89 → w23_2over3=208+89=297.
+- 2>4: +89 → w24_2over4=208+89=297.
+- 4>3: +89 → w34_4over3=125+89=214.
+
+After Lena:
+w12: 1over2=48, 2over1=277.
+w13: 1over3=208, 3over1=117.
+w14: 1over4=208, 4over1=117.
+w23: 2over3=297, 3over2=28.
+w24: 2over4=297, 4over2=28.
+w34: 4over3=214, 3over4=111.
+
+### Quinn (8)
+- 1>2: +8 → w12_1over2=48+8=56.
+- 1>3: +8 → w13_1over3=208+8=216.
+- 4>1: +8 → w14_4over1=117+8=125.
+- 2>3: +8 → w23_2over3=297+8=305.
+- 4>2: +8 → w24_4over2=28+8=36.
+- 4>3: +8 → w34_4over3=214+8=222.
+
+After Quinn:
+w12: 1over2=56, 2over1=277.
+w13: 1over3=216, 3over1=117.
+w14: 1over4=208, 4over1=125.
+w23: 2over3=305, 3over2=28.
+w24: 2over4=297, 4over2=36.
+w34: 4over3=222, 3over4=111.
+
+Now compute net totals for each pair: Which candidate has higher total weight.
+
+- Pair 1-2: 1over2=56, 2over1=277. So candidate2 wins weighted pairwise, weight 277 vs56. So 2 beats1.
+
+- Pair 1-3: 1over3=216, 3over1=117. Candidate1 wins weighted, 216 vs117.
+
+- Pair 1-4: 1over4=208, 4over1=125. Candidate1 wins weighted, 208 vs125.
+
+- Pair 2-3: 2over3=305, 3over2=28. Candidate2 wins.
+
+- Pair 2-4: 2over4=297, 4over2=36. Candidate2 wins.
+
+- Pair 3-4: 4over3=222, 3over4=111. Candidate4 wins (222>111). So candidate4 beats3.
+
+Thus weighted pairwise results: Candidate2 beats1; Candidate1 beats 3 and 4? Actually candidate1 beats3 and beats4 as per weighted. Candidate2 beats3, beats4. Candidate4 beats3. So candidate2 beats everyone else? Let's verify candidate2 vs1: 2 beats1. candidate2 vs3: 2 beats3. candidate2 vs4: 2 beats4. So candidate2 is Condorcet winner in weighted scenario! Indeed, candidate2 beats all others weighted.
+
+Thus depending on how they intend to use popularity rating, candidate2 emerges as winner under weighted Borda and weighted Condorcet. Under unweighted Borda, tie between 2 and 4. Under plurality (first preference), candidate2 wins. So answer likely candidate2.
+
+But what if they use "Instant-runoff (IRV)"? Let's simulate IRV with these ranked ballots as given (unweighted). Compute first preferences: we have counts: c1=1, c2=3, c3=1 (Rosa rank1), c4=2. The lowest is c1 with 1 and c3 also 1? Actually both have 1 each; the lowest tie is candidate1 and candidate3 each have 1. Usually tie-breaking may be random or maybe by popularity rating of voters? But typical IRV would eliminate the candidate with the fewest first preferences, ties broken arbitrarily. Suppose we eliminate candidate1 (lowest? tie with candidate3). Then reallocate Nadia's vote (voted 1 first). Nadia's ranking: [1,2,4,3]; if 1 eliminated, her next preference is candidate2 (rank2). So she transfers to candidate2. So new tallies: c2 originally 3 + 1 (Nadia) =4; c3=1 (Rosa); c4=2 (Ben, Quinn). Total votes now 7. c3 is lowest with 1, so eliminate candidate3. Transfer Rosa's vote (her first preference was candidate3). Rosa's second after eliminating 3: She has ranking: [3,4,1,2]; after removing candidate3 (which had rank1), we need next lowest rank among remaining: candidate4 rank2, candidate1 rank3, candidate2 rank4. So her next pref is candidate4. So candidate4 gets +1, becoming total c2=4, c4=3 (original 2 + Rosa's =3). Total votes now: c2=4, c4=3. No one has >50%? Actually total votes 7, majority >3.5, so candidate2 has majority (4). So IRV winner = candidate2. So again candidate2 wins.
+
+Thus most plausible methods give candidate2. Only method where tie in unweighted Borda (c2 and c4) would need tie-break. But as final answer we consider candidate2. So answer: "Winner: 2". Possibly they want to show weighted Borda, which yields candidate2 intimately.
+
+Thus answer is 2. We'll output final text exactly "Winner: 2".

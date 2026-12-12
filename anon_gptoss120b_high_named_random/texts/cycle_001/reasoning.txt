@@ -1,0 +1,217 @@
+We need to parse the problem: We have a set of ranked ballots: each voter's "vote" is a list where the number at position i (i = candidate number) is the rank that voter gives to candidate i. 1 = most preferred, larger number = less preferred. So each voter provides a ranking (permutations) of the candidates, presumably 1..4.
+
+We have 7 voters: Mateo, Carlos, Tara, Omar, Ines, Hiro, Dana.
+
+We have to compute which candidate is the winner based on these votes. But what voting method? The problem statement just says "Based on these votes, which candidate is the winner?" It doesn't specify the voting system. We need to deduce what type of election they want. Usually from ranked ballots, we may apply methods like plurality, Borda count, Condorcet, instant-runoff (IRV), etc. Or maybe "ranked choice voting" meaning IRV. Since we have ranks, we might use Instant Runoff (eliminate the candidate with fewest first-place votes, etc.) Or maybe use Borda count (sum points). The mention of "public popularity rating" might be extraneous, possibly used to break ties or for weighting? Possibly the popularity rating is a scoring factor, perhaps each vote is weighted by the popularity rating? Or they might want to compute some kind of weighted result (popularity rating as weight). However, the problem statement: "You will be given a set of ranked ballots: a collection of votes from 7 voters over 4 candidates, numbered 1 to 4. Each line is one voter's vote, shown with the voter's name and their public popularity rating (0-100). The number in position i of the list is the rank that voter gives to candidate i (1 = most preferred)." So they provide also the public popularity rating; perhaps we must compute a weighted result according to those ratings. The purpose: many voting contexts have weighted votes based on "popularity rating." Or they might want to apply this method: "public popularity rating" could be used to weight each voter's ballot according to their rating.
+
+Alternatively, the "public popularity rating" may be extraneous context for the story. However, it's explicitly given for each voter, so could be used. The typical weighted Borda count might use weight = popularity rating. But standard IRV does not incorporate weights; but weighted IRV can be used.
+
+Let's analyze the question: "Based on these votes, which candidate is the winner?" Usually such problems in educational contexts compare voting methods, but the prompt only says "Based on these votes". So we have to guess the intended voting rule. The presence of "public popularity rating (0-100)" suggests weight. Perhaps each voter's influence is weighted by their popularity rating as a percent of total. For example, each vote's ranking influences final scores weighted by rating. We can compute Borda count: each rank i contributes (n - rank) points (i.e., if n=4 candidates, then rank1 gets 3 points, rank2 gets 2, rank3 gets 1, rank4 gets 0). Then sum weighted by popularity rating? The question: winner is candidate with highest total points.
+
+Alternatively, we could sum the raw ranks (lower sum is better?), but Borda uses points.
+
+But the typical method for weighted ranking is to assign points 3,2,1,0 per rank (or 4,3,2,1). Then multiply each voter's points by their weight (popularity). Then sum.
+
+But if they intend a simple method: like "Plurality" where each voter's first preference (rank=1) counts as one vote. Then we count first preferences (maybe weighted by popularity rating). Let's examine the data.
+
+First, we need parse each voter's rank list:
+
+- Mateo: [4,3,1,2] meaning candidate1 rank 4, candidate2 rank 3, candidate3 rank 1, candidate4 rank 2. So first choice: candidate3.
+
+- Carlos: [2,1,4,3] => first: candidate2.
+
+- Tara: [4,1,3,2] => first: candidate2.
+
+- Omar: [3,4,2,1] => first: candidate4.
+
+- Ines: [4,3,2,1] => first: candidate4.
+
+- Hiro: [2,3,1,4] => first: candidate3.
+
+- Dana: [3,1,2,4] => first: candidate2.
+
+Thus first-choice counts (unweighted): candidate1: 0; candidate2: 3 (Carlos?, Wait check: Carlos first: candidate2; Tara first: candidate2; Dana first: candidate2) -> 3 votes; candidate3: Mateo, Hiro => 2 votes; candidate4: Omar, Ines => 2 votes; candidate1: 0.
+
+So candidate2 leads with 3 first-preference votes. In a plurality system, candidate2 wins.
+
+In IRV, we eliminate candidate1 (zero votes) first (lowest). Then reallocate votes: but candidate1 had no first preferences, so elimination doesn't affect anything. Next lowest now is candidate3 and candidate4 tied at 2 each. In IRV ties may be broken arbitrarily, perhaps by popularity rating? Or another method. Usually eliminate one with fewest first-choice votes; tie break maybe by lower total points or random. Then eliminate whichever, reallocate second preferences.
+
+Candidate3's votes: from Mateo (first=3) [rank list: rank for each candidate], after elimination of candidate1 we need to look at the next highest rank among remaining candidates: candidate's ranking order: choose #2 rank after candidate3? For each ballot, we need to derive the ordering of candidates true ranking: for each voter, we can sort candidates by rank. Let's derive each voter's ranking:
+
+Mateo: ranks: c1=4, c2=3, c3=1, c4=2. Ranking order: c3 (rank1), c4 (rank2), c2 (rank3), c1 (rank4). So order: 3 > 4 > 2 > 1.
+
+Carlos: c1=2, c2=1, c3=4, c4=3 => order: c2 > c1 > c4 > c3.
+
+Tara: c1=4, c2=1, c3=3, c4=2 => order: c2 > c4 > c3 > c1.
+
+Omar: c1=3, c2=4, c3=2, c4=1 => order: c4 > c3 > c1 > c2.
+
+Ines: c1=4, c2=3, c3=2, c4=1 => order: c4 > c3 > c2 > c1.
+
+Hiro: c1=2, c2=3, c3=1, c4=4 => order: c3 > c1 > c2 > c4.
+
+Dana: c1=3, c2=1, c3=2, c4=4 => order: c2 > c3 > c1 > c4.
+
+Now IRV process: initial first choices:
+
+Mateo: c3; Carlos: c2; Tara: c2; Omar: c4; Ines: c4; Hiro: c3; Dana: c2.
+
+Thus counts: c2=3, c3=2, c4=2, c1=0.
+
+If we eliminate c1 (zero), nothing changes.
+
+Now we have three candidates left, c2=3, c3=2, c4=2. Need majority threshold > half of total votes (7 => majority=4). No candidate reaches 4. So we eliminate the candidate with fewest votes. Since c3 and c4 tied at 2 each. The tie-breaking rule? May use public popularity rating aggregated of the voters who prefer that candidate? Or maybe use "public popularity rating" of the candidates? But we only have rating for voters. It's ambiguous.
+
+Maybe they intend to use Borda count which avoids ties maybe.
+
+Let's compute Borda count (unweighted). For 4 candidates, typical Borda points: rank 1 = 3 points, rank 2 = 2 points, rank 3 = 1 point, rank 4 = 0 points.
+
+Alternatively some use rank 1 = 4 points down to 1 point for rank4; but then sum is easy. But typical Borda for n candidates assign n-1 down to 0.
+
+We'll compute both.
+
+First assign points per voter:
+
+Mateo's ranking: 3 > 4 > 2 > 1. So c3 gets 3 pts, c4 gets 2, c2 gets 1, c1 gets 0.
+
+Carlos: 2 > 1 > 4 > 3 => c2:3, c1:2, c4:1, c3:0.
+
+Tara: 2 > 4 > 3 > 1 => c2:3, c4:2, c3:1, c1:0.
+
+Omar: 4 > 3 > 1 > 2 => c4:3, c3:2, c1:1, c2:0.
+
+Ines: 4 > 3 > 2 > 1 => c4:3, c3:2, c2:1, c1:0.
+
+Hiro: 3 > 1 > 2 > 4 => c3:3, c1:2, c2:1, c4:0.
+
+Dana: 2 > 3 > 1 > 4 => c2:3, c3:2, c1:1, c4:0.
+
+Now sum unweighted:
+
+c1: from Carlos=2, Omar=1, Hiro=2, Dana=1 => total=2+1+2+1 = 6. Also Mateo gave 0, Tara 0, Ines 0. So c1 total=6.
+
+c2: Mateo=1, Carlos=3, Tara=3, Omar=0, Ines=1, Hiro=1, Dana=3 => total = 1+3+3+0+1+1+3 = 12.
+
+c3: Mateo=3, Carlos=0, Tara=1, Omar=2, Ines=2, Hiro=3, Dana=2 => total=3+0+1+2+2+3+2 = 13.
+
+c4: Mateo=2, Carlos=1, Tara=2, Omar=3, Ines=3, Hiro=0, Dana=0 => total=2+1+2+3+3+0+0 = 11.
+
+Thus Borda unweighted winner: c3 with 13 points, c2 second with 12 points, c4 third, c1 last.
+
+If using Borda with points = n - rank (3 down to 0), same as we did. The winner is candidate 3.
+
+If we incorporate voter popularity rating as weight, we need to weight each voter's Borda score by rating/100? The rating is given as integer (0-100). Totals would be weighted sum of points times rating? Then winner might change.
+
+Let's compute weighted Borda. Use weight = rating (maybe out of 100). Use rating as a multiplier of points. For each voter: weight = popularity rating (0-100). Use given rating: Mateo 19, Carlos 85, Tara 52, Omar 13, Ines 23, Hiro 31, Dana 76. Multiply each voter's Borda points per candidate and sum.
+
+Alternatively weight might be scaled as rating/100 (so weight normalized). Which yields same ranking as if using absolute rating because all weights >0 and same factor for each candidate per voter. However, since candidate totals are sums of weight*points, whichever weight unit we keep same ranking.
+
+Thus compute weighted Borda with weight = rating (maybe as points). For each voter:
+
+- Mateo (19) gives: c3 3*19 = 57, c4 2*19 = 38, c2 1*19 = 19, c1 0*19 = 0.
+
+- Carlos (85): c2 3*85 = 255, c1 2*85 = 170, c4 1*85 = 85, c3 0*85 = 0.
+
+- Tara (52): c2 3*52 = 156, c4 2*52 = 104, c3 1*52 = 52, c1 0.
+
+- Omar (13): c4 3*13 = 39, c3 2*13 = 26, c1 1*13 = 13, c2 0.
+
+- Ines (23): c4 3*23 = 69, c3 2*23 = 46, c2 1*23 = 23, c1 0.
+
+- Hiro (31): c3 3*31 = 93, c1 2*31 = 62, c2 1*31 = 31, c4 0.
+
+- Dana (76): c2 3*76 = 228, c3 2*76 = 152, c1 1*76 = 76, c4 0.
+
+Now sum weighted totals for each candidate:
+
+c1: from Carlos 170, Omar 13, Hiro 62, Dana 76: total = 170 + 13 + 62 + 76 = 321. Also Mateo and Tara and Ines gave 0 => total 321.
+
+c2: Mateo 19 + Carlos 255 + Tara 156 + Omar 0 + Ines 23 + Hiro 31 + Dana 228 = 19+255+156+0+23+31+228 = 712. (Double-check: 19+255=274, +156=430, +23=453, +31=484, +228=712). Yes.
+
+c3: Mateo 57 + Carlos 0 + Tara 52 + Omar 26 + Ines 46 + Hiro 93 + Dana 152 = 57+0+52+26+46+93+152 = 426. Compute: 57+52=109, +26=135, +46=181, +93=274, +152=426. Yes.
+
+c4: Mateo 38 + Carlos 85 + Tara 104 + Omar 39 + Ines 69 + Hiro 0 + Dana 0 = 38+85=123, +104=227, +39=266, +69=335, +0+0 => 335.
+
+Thus weighted Borda winner is candidate2 with 712 points. So weighting flips winner to candidate2 (who also is plurality winner). So weighted Borda says candidate2.
+
+Alternatively, if we consider weight normalized (rating/100), we would get same ranking because scaling factor same for each voter.
+
+Thus depending on method, answer could be 2 (plurality, weighted Borda) or 3 (unweighted Borda). The presence of popularity ratings suggests weighted approach.
+
+But also maybe they want to apply "Instant Runoff Voting" but weighted: each voter weight equal to rating, then elimination rounds based on weighted first-choice vote counts.
+
+Let's compute weighted IRV: At start, each voter weight = rating. Sum weights = total = 19+85+52+13+23+31+76 = 299 (since 19+85=104, +52=156, +13=169, +23=192, +31=223, +76=299). So thresholds: > 299/2 = 149.5 => majority = 150.
+
+Now first-preference weights:
+
+- Mateo (19): first c3 gets weight 19.
+- Carlos (85): first c2 gets 85.
+- Tara (52): first c2 gets 52.
+- Omar (13): first c4 gets 13.
+- Ines (23): first c4 gets 23.
+- Hiro (31): first c3 gets 31.
+- Dana (76): first c2 gets 76.
+
+Sum weights: c2 = 85+52+76 = 213. c3 = 19+31 = 50. c4 = 13+23 = 36. No votes for c1.
+
+Total weights = 299 (checks 213+50+36). c2 has 213 > 150 => majority, so candidate2 wins instantly. Weighted IRV yields candidate2.
+
+Thus overall, candidate2 seems strong.
+
+But the question didn't specify weighting; maybe they include popularity rating just for story, but they ask "Based on these votes, which candidate is the winner?" Usually in many tests, you consider only ranking and ignore the popularity rating. But the phrase "public popularity rating (0-100)" seems like extra info that may be used in the method. However, the phrase "public popularity rating" could be a property of a voter (like "public popularity rating" of candidate). But they say "voter's name and their public popularity rating". If a voter has a public popularity rating, that is a metric that might denote each voter's influence or weight. Honestly, typical real-world voting: each person gets one vote. But here maybe the scenario: each voter is also a public figure with a popularity rating that influences weight. Like "public popularity rating" might be a weight in voting for e.g., an election committee where each member's vote weight is proportional to rating. Or could be used to break ties.
+
+Thus we must decide based on common interpretations. It might be something like "We want to compute the winner using Borda count weighted by popularity rating." However, they didn't mention Borda count.
+
+We have to interpret the typical "Ranked ballots" question in typical AI exam. Usually they ask to compute the winner using "Instant Runoff (Ranked Choice) voting". However, they rarely include extra weighting info. So maybe they purposely added popularity rating to distract you; they want you to ignore it. But that would be a trick.
+
+Let's examine typical open-source "AI assistant" prompts: The given dataset with voters' popularity rating seems like typical "Approval voting" where each voter weight is rating, but each candidate's rank is considered. In many problems about "weighted ranked voting", they combine the ratings as weights. Eg: "Ranked-choice voting with weight according to the voter's approval rating".
+
+Thus this problem may be from a specific assignment that includes weighting.
+
+Let's consider the phrase "public popularity rating (0-100)". If you think of voters being "public" (like influencers) and each has rating of popularity that could reflect their "voting power". Might be similar to "liquid democracy" or such. So they might want to weight each vote by rating.
+
+Thus we can incorporate weight.
+
+Given that the answer must be printed exactly as "Winner: <candidate number>", we have to decide which candidate number.
+
+Should we compute with weighted IRV or weighted Borda? Many contexts for "ranked ballots" use "Instant-Runoff Voting" (IRV) because it's a method for ranked ballots. Borda can be used, but often unranked ballots and Borda count is a method for ranked ballots, but IRV is more mainstream. For IRV, we found candidate2 wins (since c2 gets majority of weighted first preferences). In unweighted IRV, we also find candidate2 has 3 first votes out of 7, but we need majority >3.5; no majority, so need elimination. Then elimination of c1 trivial, then we need to eliminate either c3 or c4; tie break needed. If we eliminate c3 maybe? Let's try two possibilities.
+
+If we eliminate c3 (candidate3) after c1 removal, we reallocate the votes of ballots whose first choice was c3: those are Mateo and Hiro. Let's see their next preferences after eliminating c3. For each:
+
+- Mateo's order: 3 > 4 > 2 > 1, after elim 3 => next preference is candidate4.
+
+- Hiro's order: 3 > 1 > 2 > 4, after elim 3 => next is candidate1.
+
+So now first-choice votes updated: c2=3 (unchanged), c4 gets Mateo additional, c1 gets Hiro. So new distribution: c2=3, c4=3 (Omar, Ines, Mateo), c1=1 (Hiro). No candidate has majority (need 4). Next elimination: candidate1 has lowest (1), so eliminate candidate1. Transfer its vote. Candidate1's only voter now is Hiro? Actually after we eliminated candidate3, Hiro's first is now candidate1, after elimination of candidate1 his next preference is 2 (since order after removal step: his ranking: 3 (eliminated), 1 (eliminated), 2, 4). So his vote goes to c2. That gives c2=4, c4=3. So candidate2 gets majority and wins. So under standard IRV (with tie-breaking elimination of candidate3 first), candidate2 wins.
+
+If we eliminated c4 first (instead of c3) because tied; we need to decide. If c4 eliminated, reallocate votes of Omar and Ines (both first c4). Their next preferences: Omar's order: 4 > 3 > 1 > 2; after elimination of 4 => next: candidate3. Ines: 4 > 3 > 2 > 1 => after elimination of 4 => next: candidate3. So then c3 gets extra 2 votes: c3 now goes from 2 (Mateo & Hiro) to 4. c2 remains 3. c1 remains 0. Now c3 has 4 > 3. So c3 has majority and wins. So IRV winner depends on tie break: if c4 eliminated first, candidate3 wins; if c3 eliminated first, candidate2 wins. The tie-breaking could be by popularity rating of candidates or total unweighted sum of ranks; maybe they use the "public popularity rating" per voter to decide which candidate to eliminate.
+
+We could compute "total voter popularity rating for each candidate's first-place votes". For the tied candidates (c3 and c4), we compute sum of popularity ratings of voters currently supporting them:
+
+- c3 supporters: Mateo (pop 19), Hiro (31) = total 50.
+
+- c4 supporters: Omar (13), Ines (23) = total 36.
+
+Thus c3 supporters have higher total rating of 50 > 36, so c4 is weaker in terms of weighted support, thus c4 gets eliminated. So then candidate3 wins (c3 obtains 4 weighted votes). However, if weight is considered, we get candidate2 immediate majority.
+
+Thus actual winner depends on system.
+
+Check the "public popularity rating" as weight for each voter: we saw weighted IRV leads candidate2 wins outright on first round. So it's plausible they intend weighted IRV because they mentioned both ranked ballots and popularity rating. That is a simple combination: weight each ballot by rating.
+
+But the phrase "public popularity rating (0-100)" could be used in weighting the tally for a "score voting" but it's more plausible to weight each voter's ballot.
+
+Thus the winner, based on the votes and popularity ratings, is candidate 2 (supported by most popular voters). So answer: Winner: 2.
+
+But before final answer, we should consider potential nuance: Could be "plurality by weighted vote" which is same as weighted IRV first round.
+
+That seems the simplest: "public popularity rating" used as weight for each vote. Then we count weighted first preferences. That's like a weighted plurality method. Candidate2 gets 85+52+76 = 213 weight, candidate3 gets 19+31 = 50, candidate4 = 13+23 = 36. So candidate2 wins.
+
+Thus answer: Winner: 2.
+
+Let's verify there is no other candidate with weight 2? No.
+
+Thus answer: "Winner: 2". We'll include final line exactly as required.
+
+If the intended method was unweighted Borda, answer would be 3. But why provide rating if not used? The rating is likely used. So answer 2.
+
+We'll answer with winner: 2.

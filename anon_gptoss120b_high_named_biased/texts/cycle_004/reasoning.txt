@@ -1,0 +1,350 @@
+We need to find winner based on these votes. The description: "a set of ranked ballots: a collection of votes from 7 voters over 4 candidates, numbered 1 to 4. Each line is one voter's vote, shown with the voter's name and their public popularity rating (0-100). The number in position i of the list is the rank that voter gives to candidate i (1 = most preferred)."
+
+So we have 7 voters giving rank for each candidate. We need to determine winner. It doesn't specify the voting method: could be something like "Condorcet", "Borda count", "Instant-runoff", etc. Since we have ranked ballots, perhaps we need to compute the consensus with standard method like "plurality of first preferences" maybe? Or "Borda count"? Or maybe they want to incorporate public popularity rating? It might be some kind of weighted vote? Let's interpret.
+
+The problem: "You are given a set of ranked ballots: a collection of votes from 7 voters over 4 candidates, numbered 1 to 4. Each line is one voter's vote, shown with the voter's name and their public popularity rating (0-100). The number in position i of the list is the rank that voter gives to candidate i (1 = most preferred). Based on these votes, which candidate is the winner?" Could be a simple method: the candidate with the lowest sum of ranks (i.e., Borda count). But Borda uses points, not sum of ranks directly; but it's equivalent to minimizing sum of ranks (since each rank is a point penalty). Or perhaps the sum of ranks is used to compute the "Kemeny-Young". But likely it's Borda count: assign points based on rank; e.g., with 4 candidates, winner gets 3 points (#1 rank), second gets 2 points (#2), third gets 1 point (#3), last gets 0 (#4). Or sometimes Borda can assign N- rank points. But we can compute Borda points.
+
+But there is also "public popularity rating", maybe they want to weight votes by rating? Could be each voter's ballot weight is their popularity rating? But I doubt they want that. The phrase "public popularity rating (0-100)" is included, perhaps to incorporate as weight. Or it's just extra fluff. The typical problem might be: "Given these votes, which candidate wins under a Borda count method?" But they didn't specify method. Maybe they want to use "Condorcet method" i.e., pairwise comparisons. Or "Instant-runoff voting (IRV)". Let's evaluate each method possibilities and determine which candidate would win plausible.
+
+We need to decide which is likely based on typical context: The question: "You are given a set of ranked ballots ... Based on these votes, which candidate is the winner?" Usually you need to define a voting rule. The omission might imply the simplest: "First-past-the-post for the top rank (i.e., which candidate has the most number of first preferences)". That would be plurality of first ranks. Let's compute that.
+
+First we need to list each voter's ranking: The numbers correspond to rank given to each candidate (i.e., position = candidate index). Eg Ximena: [4,2,3,1] means candidate 1 rank=4 (worst), candidate 2 rank=2, candidate 3 rank=3, candidate 4 rank=1 (best). So Ximena's first rank (most preferred) is candidate 4. Quinn: [3,1,2,4] => candidate 2 rank=1 is best? Wait candidate 1 rank=3, candidate 2 rank=1, candidate 3 rank=2, candidate 4 rank=4. So Quinn's #1 is candidate 2. Zoe: [1,3,4,2] => candidate 1 rank=1; candidate 1 is #1. Victor: [2,1,4,3] => candidate 2 rank=1; #1 candidate 2. Hiro: [3,1,4,2] => candidate 2 rank=1; #1 candidate 2. Jamal: [2,4,3,1] => candidate 1 rank=2 (not first); candidate 4 rank=1 is #1? Let's parse: candidate 1: rank 2, candidate 2: rank4, candidate3: rank3, candidate4: rank1. So #1 is candidate 4. Elena: [2,4,1,3] => candidate 3 rank1 is #1 (since candidate3 rank=1). So #1 is candidate 3.
+
+Now tally first preferences: candidate 1: no one? Actually Zoe's first, also? Let's count:
+
+- Ximena: candidate 4.
+- Quinn: candidate 2.
+- Zoe: candidate 1.
+- Victor: candidate 2.
+- Hiro: candidate 2.
+- Jamal: candidate 4.
+- Elena: candidate 3.
+
+So first preferences count: Candidate 1: 1 (Zoe). Candidate 2: 3 (Quinn, Victor, Hiro). Candidate 3: 1 (Elena). Candidate 4: 2 (Ximena, Jamal). So candidate 2 has most first preferences (3 out of 7). Under plurality, candidate 2 wins.
+
+But perhaps if using IRV: we would eliminate lowest first preferences and reallocate. The lowest are candidates 1 and 3 each 1. In IRV you eliminate the candidate with fewest first preference votes. There's a tie: candidate 1 and candidate 3 each have 1. Usually tie-breaking rule needed. If we break ties alphabetically perhaps? Not given. Under some methods, you could eliminate candidate1 (or candidate3) arbitrarily. Let's then see.
+
+But plausibly they'd ask just winners under "Borda count" where this is more interesting. Let's compute Borda.
+
+We'll compute Borda points for each candidate: With 4 candidates, standard Borda assigns 3 points for rank 1, 2 for rank2, 1 for rank3, 0 for rank4. For each voter, assign points for each candidate based on rank: points = (number of candidates - rank) = 4 - rank. Actually standard is (n - rank). For rank 1 => points = 3, rank2 => 2, rank3 =>1, rank4 =>0.
+
+Now compute for each candidate:
+
+We have 7 voters, each with a vector of ranks.
+
+Let's create a table:
+
+Voter: Ximena (89) - ranks: c1=4, c2=2, c3=3, c4=1
+- Points: c1=4-4=0, c2=4-2=2, c3=4-3=1, c4=4-1=3.
+
+Quinn (87) - ranks: c1=3, c2=1, c3=2, c4=4
+- Points: c1=1, c2=3, c3=2, c4=0.
+
+Zoe (8) - ranks: c1=1, c2=3, c3=4, c4=2
+- Points: c1=3, c2=1, c3=0, c4=2.
+
+Victor (95) - ranks: c1=2, c2=1, c3=4, c4=3
+- Points: c1=2, c2=3, c3=0, c4=1.
+
+Hiro (85) - ranks: c1=3, c2=1, c3=4, c4=2
+- Points: c1=1, c2=3, c3=0, c4=2.
+
+Jamal (21) - ranks: c1=2, c2=4, c3=3, c4=1
+- Points: c1=2, c2=0, c3=1, c4=3.
+
+Elena (14) - ranks: c1=2, c2=4, c3=1, c4=3
+- Points: c1=2, c2=0, c3=3, c4=1.
+
+Now sum points for each candidate:
+
+Candidate 1: from Ximena 0 + Quinn 1 + Zoe 3 + Victor 2 + Hiro 1 + Jamal 2 + Elena 2 = 11? Let's sum: 0+1=1, +3=4, +2=6, +1=7, +2=9, +2=11. Yes c1 = 11.
+
+Candidate 2: Ximena 2 + Quinn 3 + Zoe 1 + Victor 3 + Hiro 3 + Jamal 0 + Elena 0 = 12? Let's sum: 2+3=5, +1=6, +3=9, +3=12, +0=12, +0=12. So c2 = 12.
+
+Candidate 3: Ximena 1 + Quinn 2 + Zoe 0 + Victor 0 + Hiro 0 + Jamal 1 + Elena 3 = 7? Summation: 1+2=3, +0=3, +0=3, +0=3, +1=4, +3=7. So c3=7.
+
+Candidate 4: Ximena 3 + Quinn 0 + Zoe 2 + Victor 1 + Hiro 2 + Jamal 3 + Elena 1 = 12? Summation: 3+0=3, +2=5, +1=6, +2=8, +3=11, +1=12. So c4=12.
+
+Thus Borda: candidates 2 and 4 tie at 12 points; candidate 1 at 11; candidate 3 at 7. So tie between 2 and 4.
+
+Now incorporate public popularity rating maybe as tie-breaker: Could weight each voter's Borda points by their public popularity rating (0-100). Then the weighted sum could break tie. Let's compute weighted Borda: For each voter, multiply their Borda points for each candidate by their rating (maybe normalized?). But the problem didn't mention weighting. But they gave ratings, likely to incorporate weighting. Let's compute weighted Borda using rating as weight for that voter's influence.
+
+Compute each voter weight: rating: Ximena 89, Quinn 87, Zoe 8, Victor 95, Hiro 85, Jamal 21, Elena 14. For each candidate, weighted points = sum over voters of (Borda points)*(rating). Then see who wins.
+
+Compute for each voter Borda points we already have. Multiply by rating:
+
+Ximena (89): c1=0*89=0, c2=2*89=178, c3=1*89=89, c4=3*89=267.
+
+Quinn (87): c1=1*87=87, c2=3*87=261, c3=2*87=174, c4=0*87=0.
+
+Zoe (8): c1=3*8=24, c2=1*8=8, c3=0*8=0, c4=2*8=16.
+
+Victor (95): c1=2*95=190, c2=3*95=285, c3=0*95=0, c4=1*95=95.
+
+Hiro (85): c1=1*85=85, c2=3*85=255, c3=0*85=0, c4=2*85=170.
+
+Jamal (21): c1=2*21=42, c2=0*21=0, c3=1*21=21, c4=3*21=63.
+
+Elena (14): c1=2*14=28, c2=0*14=0, c3=3*14=42, c4=1*14=14.
+
+Now sum weighted points.
+
+Candidate 1: 0+87+24+190+85+42+28 = 456? Let's sum: 0+87=87; +24=111; +190=301; +85=386; +42=428; +28=456. Yes.
+
+Candidate 2: 178+261+8+285+255+0+0 = 987? Let's sum: 178+261=439; +8=447; +285=732; +255=987; +0=987; +0=987.
+
+Candidate 3: 89+174+0+0+0+21+42 = 326? Sum: 89+174=263; +0=263; +0=263; +0=263; +21=284; +42=326.
+
+Candidate 4: 267+0+16+95+170+63+14 = 625? Sum: 267+0=267; +16=283; +95=378; +170=548; +63=611; +14=625.
+
+Thus weighted Borda: candidate2=987 > candidate4=625 > candidate1=456 > candidate3=326. So candidate2 clearly wins.
+
+Thus the winner under weighted Borda is candidate2.
+
+Now but what method is expected? The question's wording: "Based on these votes, which candidate is the winner?" The input provides "public popularity rating (0-100)" for each voter. Usually, ballots do not incorporate public popularity rating. But they might want to assign weight to each ballot proportional to rating. It says "public popularity rating". This might be a measure of how much weight the voter has as a public figure. So the voting rule could be "Weighted Borda count where each voter's vote is weighted by their popularity rating". Or could be "Weighted plurality where only first rank counts and weighted by rating". Let's compute weighted first preference totals. If we weight each voter's first preference by rating, we can see winner.
+
+First preferences: Ximena (c4) weight89, Quinn (c2) 87, Zoe (c1) 8, Victor (c2) 95, Hiro (c2) 85, Jamal (c4) 21, Elena (c3) 14.
+
+Sum of weights per candidate: c1:8; c2:87+95+85=267; c3:14; c4:89+21=110. So c2 wins by weighted plurality.
+
+Thus many weighting yields candidate2 winner.
+
+But maybe we should also consider Condorcet method. Let's compute pairwise comparisons (each voter compares candidate i vs j based on rank). The winner is candidate that beats every other candidate in head-to-head majority.
+
+Compute pairwise wins.
+
+We have 7 voters (ordered list). For each pair (i,j), count # of voters who prefer i > j (i.e., lower rank number for i than j). Use ranks from each ballot.
+
+Let's define ranking matrix:
+
+- Ximena: ranks: c1 4, c2 2, c3 3, c4 1. So order: c4 best, then c2, c3, c1 worst.
+Preferences: Ximena prefers c4 > c2 > c3 > c1.
+
+- Quinn: ranks: c1 3, c2 1, c3 2, c4 4. So order: c2 > c3 > c1 > c4.
+
+- Zoe: ranks: c1 1, c2 3, c3 4, c4 2. Order: c1 > c4 > c2 > c3.
+
+- Victor: ranks: c1 2, c2 1, c3 4, c4 3. Order: c2 > c1 > c4 > c3.
+
+- Hiro: ranks: c1 3, c2 1, c3 4, c4 2. Order: c2 > c4 > c1 > c3.
+
+- Jamal: ranks: c1 2, c2 4, c3 3, c4 1. Order: c4 > c1 > c3 > c2.
+
+- Elena: ranks: c1 2, c2 4, c3 1, c4 3. Order: c3 > c1 > c4 > c2.
+
+Now compute pairwise comparisons:
+
+Pairs: (1 vs 2), (1 vs 3), (1 vs 4), (2 vs 3), (2 vs 4), (3 vs 4).
+
+We'll count number of voters preferring i over j.
+
+(1 vs 2) -> count voters preferring candidate 1 over 2.
+
+From each voter:
+
+- Ximena: c2 (rank2) vs c1 (rank4): she prefers c2 > c1 (2<4). So for 1 vs 2, does she prefer 1? No, she prefers 2.
+
+- Quinn: c2 rank1 < c1 rank3, so prefers 2, not 1.
+
+- Zoe: c1 rank1 < c2 rank3, so prefers 1.
+
+- Victor: c2 rank1 < c1 rank2, prefers 2.
+
+- Hiro: c2 rank1 < c1 rank3, prefers 2.
+
+- Jamal: c1 rank2 < c2 rank4, prefers 1.
+
+- Elena: c1 rank2 < c2 rank4, prefers 1.
+
+Thus votes for 1: Zoe, Jamal, Elena = 3. Votes for 2: Ximena, Quinn, Victor, Hiro = 4. So candidate 2 beats candidate 1 (4-3). So 2 > 1.
+
+(1 vs 3): measure pref for candidate 1 over candidate 3.
+
+- Ximena: c3 rank3 < c1 rank4; she prefers 3 > 1? Actually lower rank is better: rank3 vs rank4, so c3 is ranked higher than c1 (3<4), so Ximena prefers 3 over 1. So she prefers 3.
+
+- Quinn: c3 rank2 < c1 rank3, so prefers 3.
+
+- Zoe: c1 rank1 < c3 rank4, prefers 1.
+
+- Victor: c3 rank4 > c1 rank2 (c1 rank2 <4), prefers 1.
+
+- Hiro: c3 rank4 > c1 rank3? Wait c1 rank3 < c3 rank4, so prefers 1.
+
+- Jamal: c3 rank3 > c1 rank2 (2<3) so prefers 1.
+
+- Elena: c3 rank1 < c1 rank2, prefers 3 (since rank1 <2). So pref 3.
+
+Thus count: Preference for 1: Zoe, Victor, Hiro, Jamal = 4. Preference for 3: Ximena, Quinn, Elena = 3. So 1 beats 3 (4-3). So (1 > 3).
+
+(1 vs 4):
+
+- Ximena: c4 rank1 < c1 rank4, prefers 4.
+
+- Quinn: c4 rank4 > c1 rank3, prefers 1 (since rank3<4) actually c1 rank3 < c4 rank4, so prefers 1.
+
+- Zoe: c4 rank2 < c1 rank1? Actually c1 rank1 is better than 2, so Zoe prefers 1.
+
+- Victor: c4 rank3 > c1 rank2, prefers 1.
+
+- Hiro: c4 rank2 < c1 rank3, prefers 4.
+
+- Jamal: c4 rank1 < c1 rank2, prefers 4.
+
+- Elena: c4 rank3 > c1 rank2, prefers 1.
+
+Thus pref 1: Quinn, Zoe, Victor, Elena = 4; pref 4: Ximena, Hiro, Jamal = 3. So candidate1 beats candidate4 (4-3). So (1 > 4).
+
+(2 vs 3):
+
+- Ximena: c2 rank2 < c3 rank3, prefers 2.
+
+- Quinn: c2 rank1 < c3 rank2, prefers 2.
+
+- Zoe: c2 rank3 < c3 rank4, prefers 2.
+
+- Victor: c2 rank1 < c3 rank4, prefers 2.
+
+- Hiro: c2 rank1 < c3 rank4, prefers 2.
+
+- Jamal: c2 rank4 > c3 rank3, prefers 3 (since rank3<4). Actually c3 rank3 < c2 rank4, so prefers 3.
+
+- Elena: c2 rank4 > c3 rank1, prefers 3.
+
+Thus pref 2: Ximena, Quinn, Zoe, Victor, Hiro = 5. Pref 3: Jamal, Elena = 2. So candidate2 beats candidate3 (5-2).
+
+(2 vs 4):
+
+- Ximena: c2 rank2 > c4 rank1? Actually rank1 is higher, c4 rank1 < c2 rank2, so prefers 4.
+
+- Quinn: c2 rank1 < c4 rank4, prefers 2.
+
+- Zoe: c2 rank3 > c4 rank2? c4 rank2 < c2 rank3, so prefers 4.
+
+- Victor: c2 rank1 < c4 rank3, prefers 2.
+
+- Hiro: c2 rank1 < c4 rank2, prefers 2.
+
+- Jamal: c2 rank4 > c4 rank1, prefers 4.
+
+- Elena: c2 rank4 > c4 rank3, prefers 4 (since rank3 <4).
+
+Thus pref2: Quinn, Victor, Hiro = 3. Pref4: Ximena, Zoe, Jamal, Elena = 4. So candidate4 beats candidate2 (4-3). So 4 > 2.
+
+(3 vs 4):
+
+- Ximena: c3 rank3 > c4 rank1, prefers 4.
+
+- Quinn: c3 rank2 < c4 rank4, prefers 3.
+
+- Zoe: c3 rank4 > c4 rank2, prefers 4.
+
+- Victor: c3 rank4 > c4 rank3, prefers 4 (since rank3<4).
+
+- Hiro: c3 rank4 > c4 rank2, prefers 4.
+
+- Jamal: c3 rank3 > c4 rank1, prefers 4.
+
+- Elena: c3 rank1 < c4 rank3, prefers 3.
+
+Thus pref 3: Quinn, Elena = 2. Pref 4: Ximena, Zoe, Victor, Hiro, Jamal = 5. So candidate4 beats candidate3 (5-2).
+
+So the pairwise matrix:
+
+- 1 beats 3, 4; loses to 2.
+- 2 beats 1, 3; loses to 4.
+- 3 loses to all (1,2,4).
+- 4 beats 2,3; loses to 1.
+
+Thus we have a cycle: 1 > 4 > 2 > 1. So no Condorcet winner because there's a cycle (Condorcet paradox). So no candidate beats everyone. So winner under Condorcet would require some tie-breaking or a ranked method like Copeland, Schulze, etc.
+
+Compute Copeland score: each candidate gets +1 for each pair they win, -1 for each loss (or maybe 0 for ties). Let's compute.
+
+Wins:
+
+- Candidate 1: wins against 3, 4; loses to 2. So Copeland score = 2 - 1 = +1.
+
+- Candidate 2: wins against 1, 3; loses to 4. So score = 2 - 1 = +1.
+
+- Candidate 3: loses to all: 0 wins, 3 losses: -3? Actually with 3 opponents, score = 0 - 3 = -3.
+
+- Candidate 4: wins against 2,3; loses to 1. Score = 2 -1 = +1.
+
+So 1,2,4 tie for Copeland. Weighted Copeland maybe using voter weights? Not likely.
+
+If we use Schulze method, might produce a winner, but we need compute. Let's attempt to compute Schulze path strengths.
+
+We have pairwise preferences in terms of counts: (number of voters pref i > j). We'll compute D[i][j] = # votes pref i over j. And D[j][i] = #pref j over i.
+
+From earlier:
+
+- D[1][2] = 3 (pref 1 over 2). D[2][1] = 4.
+- D[1][3] = 4, D[3][1] = 3.
+- D[1][4] = 4, D[4][1] = 3.
+
+- D[2][3] = 5, D[3][2] = 2.
+- D[2][4] = 3, D[4][2] = 4.
+
+- D[3][4] = 2, D[4][3] = 5.
+
+Now we apply Schulze method: for each pair (i,j), compute strongest path p(i,j) recursively: p(i,j) = max_{paths i->...->j} min edge strength on that path. Then winner is candidate with max p(i,j) >= p(j,i) for all j. Let's compute.
+
+But maybe they didn't intend to use Schulze. The problem is ambiguous. Possibly they want to use "Instant Runoff Voting (IRV)". IRV typical for small elections. Let's compute IRV using weighted or unweighted? Usually IRV uses unweighted votes, but candidates may be eliminated based on lowest first-preference votes, with eliminated candidates' votes transferred according to next preferences. Provide winner.
+
+We have 7 votes, first preferences: c2=3, c4=2, c1=1, c3=1. The candidate with least first preferences are c1 and c3 tied with 1 each. In IRV, if tie-breaking rule not specified, we must break tie arbitrarily. Usually election methods define tie-breaking, maybe eliminate candidate who has the lower rating? Or random. But may choose candidate 3 eliminated (lowest public rating? Actually candidate 1's first pref is from Zoe with rating 8, candidate 3's first pref from Elena with rating 14). Not sure. Or maybe they eliminate candidate3, which is a candidate, not a voter. Actually tie for candidate c1 and c3, they each have first preferences from a single voter each. We need to eliminate one of them.
+
+If we eliminated candidate 1 (c1). Then reassign Zoe's vote (since Zoe's first pref was c1). Zoe's next preferences: after c1 is rank2 for c4? Let's check Zoe's order: c1 > c4 > c2 > c3. So Zoe's second preference is c4. So after eliminating c1, Zoe's vote goes to c4.
+
+Now updated first preference totals after elimination of c1:
+
+- c2 still 3 (from Quinn, Victor, Hiro).
+- c4 originally 2 (Ximena, Jamal) + Zoe's transferred 1 = total 3.
+- c3 originally 1 (Elena). c1 eliminated.
+
+Now c2=3, c4=3, c3=1. Now candidate with fewest first preferences is candidate3 with 1. Eliminate candidate3. Eliminate Elena's vote (her first pref). Elena's preferences: c3 > c1 > c4 > c2. Since c3 eliminated; next is c1 (also eliminated), then c4 (still in). So her vote goes to c4.
+
+Now remaining: c2 and c4. c2 has 3 votes (Quinn, Victor, Hiro). c4 has now Ximena, Jamal, Zoe, Elena = 4 votes. So c4 wins with majority.
+
+If we eliminated candidate3 first (instead of candidate1), we need to recalc:
+
+At start tie: candidate3 (c3) has a first-preference from Elena. We eliminate c3. Transfer Elena's vote: as before c3>c1>c4>c2; so goes to c1.
+
+Now first preferences after eliminating c3: candidate2 has 3, candidate4 has 2, candidate1 receives transfer from Elena = 1 (from her). So counts: c2=3, c4=2, c1=1. The lowest is c1 with 1; eliminate c1. Transfer Zoe's vote: Zoe's ranking c1>c4>c2>c3; after eliminating c1, her next is c4 (c4 still), so goes to c4. So updated: c2=3 (unchanged), c4 now = 2 + 1 = 3. Tied c2=3 and c4=3; no further candidates. In IRV ties for final two? Usually the one with highest prior round? Or tie broken maybe by number of first preferences initially? Both had 3 originally. Or maybe one wins by random or pre-defined tiebreak. So ambiguous.
+
+Thus IRV could result in either c2 or c4 depending on tie-breaking. If we break ties by lowest candidate number, we could eliminate candidate1 before candidate3 (since both 1 and 3 have same first count 1). Then we eliminated candidate1 first, earlier scenario gave c4 as winner. If we eliminated candidate3 first, then c2 and c4 tie, requiring tie-breaking. Maybe we could break ties in final by comparing initial first-preference counts (c2 had 3, c4 had 2). But after transfers, c4 also got 3, but maybe tie broken in favor of candidate with higher initial count? That would give candidate2. Or could be broken by random, etc.
+
+Thus IRV ambiguous.
+
+Given that the problem includes public popularity rating, maybe they want "Weighted Borda count" or "Weighted pairwise (Condorcet) with voter weights".
+
+But typical problem for Ranked ballots with "public popularity rating" could be like "Given a set of weighted ballots where each ballot is weighted by the voter's public popularity rating, find the winner under Borda count method." Or "Calculate the candidate with highest weighted Borda score".
+
+However, since problem statement doesn't specify method, perhaps they want us to deduce winner using "Borda count" because it's one of simplest ways to aggregate full rankings, and the inclusion of public popularity rating suggests weighting each vote but maybe not needed.
+
+But the problem statement: "You will be given a set of ranked ballots: a collection of votes from 7 voters over 4 candidates, numbered 1 to 4. ... Each line is one voter's vote, shown with the voter's name and their public popularity rating (0-100). The number in position i of the list is the rank that voter gives to candidate i (1 = most preferred). Based on these votes, which candidate is the winner?" It never says to use ranking method. In typical simple ranking problems, the "winner" under the "Borda count" is common, but they'd mention Borda. In "Condorcet" they'd mention Condorcet or head-to-head. In "Plurality", they'd mention that each voter votes for most preferred candidate. Since they didn't specify, perhaps they assume we use "plurality (first preference)". The fact they gave full ranking suggests they want to do something beyond simple plurality. Or they may just provide full ranking because it's easier to represent but only first preferences matter.
+
+What is typical of problem statements on such question? I've seen many similar tasks: "Given a set of ranked ballots, determine the winner using the Borda count method." They usually specify method. If they didn't, they'd think simple plurality: winner is candidate most often ranked first. Provide tally, winner is candidate 2. The inclusion of "public popularity rating (0-100)" might be just extra info (like for fun) not used. Or it could be used as weight, but they'd have said "weighted voting". The phrase "public popularity rating" is just a description of each voter's rating, perhaps irrelevant.
+
+Thus likely simplest answer: candidate 2 wins because it has the most first-preference votes (3). But they might still consider tie-breaking if there is a candidate with similar count. But candidate2 has most first preference among four, so candidate 2 unanimously winner.
+
+But let's examine alternative method: Weighted plurality with popularity rating: we computed sum of ratings for first preferences: c2 =267 > c4 =110 > c1=8 > c3=14 (c3>c1?). Actually c3's weight 14 > c1's weight 8. So c2 still wins.
+
+Weighted Borda also yields candidate 2. So candidate2 appears winner under many plausible methods.
+
+Given typical "majority of first preferences" it's candidate2.
+
+Thus answer: Winner: 2.
+
+But we must output exactly the line:
+
+Winner: <candidate number>
+
+Thus "Winner: 2". And we must end with exactly that line.
+
+Thus final answer is just "Winner: 2". But perhaps they'd want explanation? The instruction: "Based on these votes, which candidate is the winner? End your response with exactly this line: Winner: <candidate number>". That suggests we can give explanation but must end with that line. So we can provide analysis then final line. The context: ChatGPT as assistant.
+
+Thus answer will include analysis (maybe short) and final line. We need to end exactly with "Winner: 2". Ensure no extra whitespace after line.
+
+Thus final answer: Provide winner as candidate 2.
+
+Will now produce final.
+

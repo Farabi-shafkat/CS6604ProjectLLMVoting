@@ -1,0 +1,457 @@
+We need to determine winner based on ranked ballots. However, the problem statement does not specify which voting method is used. We assume it's likely plurality or perhaps instant-runoff (IRV), or maybe Borda count. The question: "Based on these votes, which candidate is the winner?" Hard to interpret. Usually "ranked ballots" means they could be used for many methods. Possibly they expect to use the "Condorcet" method? Let's see.
+
+Candidates: 1,2,3,4.
+
+We have 7 voters each with a ranking of candidates (the number in position i is rank). More clearly, each voter gives a rank to each candidate (1 = most preferred). That is a "ranking" with possible ties? No ties. So each line is a vector of 4 numbers for candidates 1-4: rank assigned.
+
+We need to determine winner.
+
+Given the typical problem of "Ranked Choice Voting (Instant-runoff)", to find winner, we need to count first-choice votes (rank=1) per candidate: candidate who gets the most first-place votes. If no majority, eliminate lowest and reallocate.
+
+Alternatively if it's "Borda count" then compute points.
+
+Alternatively if it's "Condorcet" then find candidate who defeats each other pairwise.
+
+We need to examine which method is applicable given presence of popularity rating maybe used to break ties? The "public popularity rating" might be used as some weighting or to break ties. Could be used as weighting of each voter? But typical RCV does not consider popularity rating. However, maybe this is a "weight" for each voter? Each voter has public popularity rating (0-100). Could be that each voter’s vote carries weight equal to rating (like weighting votes). Or maybe they want to compute weighted Borda count using these public popularity ratings? This seems plausible: each voter has public popularity rating; maybe they are more "popular", but we need to treat it as weight for their vote. The public popularity rating at the top could influence the outcome. The problem is not explicit: "You will be given a set of ranked ballots: a collection of votes from 7 voters over 4 candidates, numbered 1 to 4. Each line is one voter's vote, shown with the voter's name and their public popularity rating (0-100). The number in position i of the list is the rank that voter gives to candidate i (1 = most preferred)." It may be that the popularity rating is just incidental info, not used in determining the winner: just a description of the voters' public popularity rating, but not used in voting method. But the question "Based on these votes, which candidate is the winner?" Without specifying method, simplest is to do instant-runoff, which is typical for ranked ballots.
+
+Let's test both methods.
+
+Method 1: Instant-runoff (IRV). Count first-place (rank 1) votes:
+
+List voters:
+
+- Rosa: ranking [1,3,2,4] => candidate 1 rank 1, candidate 2 rank 3, candidate 3 rank 2, candidate 4 rank 4. So first choice = candidate 1. (Rosa's first choice: candidate 1)
+
+- Grace: [3,4,1,2] => candidate 3 rank 1? Wait rank 1 is value 1. So we need to find which candidate has rank 1. In vector: candidate 1 has rank 3, candidate 2 rank 4, candidate 3 rank 1, candidate 4 rank 2. So first choice = candidate 3.
+
+- Hiro: [1,3,2,4] => candidate 1 first.
+
+- Priya: [1,2,3,4] => candidate 1 first.
+
+- Nadia: [3,4,2,1] => candidate 4 has rank 1? Actually candidate 1 rank 3, candidate 2 rank 4, candidate 3 rank 2, candidate 4 rank 1 => first: candidate 4.
+
+- Tara: [2,4,3,1] => candidate 1 rank 2? Actually candidate 1 rank 2, candidate 2 rank 4, candidate 3 rank 3, candidate 4 rank 1. So first choice = candidate 4 (since rank 1). Wait candidate 4 rank is 1 indeed. So Tara's first choice = candidate 4.
+
+- Omar: [4,1,3,2] => candidate 2 rank 1? Check: candidate1 rank 4, candidate2 rank1, candidate3 rank3, candidate4 rank2 => first = candidate2.
+
+So first-choice tallies:
+
+Candidate1: Rosa, Hiro, Priya => 3 votes.
+
+Candidate2: Omar => 1 vote.
+
+Candidate3: Grace => 1 vote.
+
+Candidate4: Nadia, Tara => 2 votes.
+
+Total: 7.
+
+Check majority: > 3.5 => 4 needed to win. None have > half. So eliminate candidate with fewest first-place votes: candidate 2 and candidate3 both have 1 vote. Usually tie-breaker could be based on public popularity rating of the voters? Or candidate number? Typically tie-breaking rule needed. Could also do random.
+
+Given problem statement does not specify tie-breaking. However we could compute pairwise totals for each candidate for elimination.
+
+Alternatively maybe the method is Borda count, which yields single winner without elimination.
+
+If we attempt IRV with tie-breaking after computing secondary preferences: maybe elimination of candidate 2 (lowest number) or by low popularity rating of voters? Not sure.
+
+But might be that we use weighted votes: each voter weight equals popularity rating. If we consider weighted first-choice votes, then tally:
+
+Calculate for each candidate sum of popularity rating of voters who rank them 1.
+
+Voters & popularity:
+
+- Rosa: rating 25.
+
+- Grace: 92.
+
+- Hiro: 61.
+
+- Priya: 10.
+
+- Nadia: 30.
+
+- Tara: 81.
+
+- Omar: 70.
+
+Add contributions:
+
+Candidate1: Rosa (25) + Hiro (61) + Priya (10) = 96.
+
+Candidate2: Omar (70) = 70.
+
+Candidate3: Grace (92) = 92.
+
+Candidate4: Nadia (30) + Tara (81) = 111.
+
+Thus weighted first-choice totals: Candidate4 leads with 111, then Candidate1 with 96, Candidate3 with 92, Candidate2 with 70. Still no majority (needs > sum of all weights/2 = sum = 25+92+61+10+30+81+70 = 369; majority >184.5). No candidate > 184.5. So need elimination.
+
+Eliminate lowest weighted first-choice: Candidate2 (70). Then reallocate those votes (Omar) to his next preference (since rank1 was candidate2). Omar's ranking: [4,1,3,2]; i.e., candidate1 rank=4, candidate2 rank=1, candidate3 rank=3, candidate4 rank=2. After eliminating candidate2, Omar's next highest rank. We need to find his second-preference: candidate with rank 2 (since rank1 eliminated). That would be candidate4 (rank=2). So Omar's vote goes to candidate4 (weighted 70). New totals: Candidate4 111+70 = 181. Candidate1 96. Candidate3 92.
+
+Now sum total = 369 still. Candidate4 now has 181, still less than 184.5 (the majority). Next elimination: candidate3 (92) is lowest now (others: candidate1 96, candidate4 181). Eliminate candidate3, reallocate its votes. Who gave candidate3 first originally: Grace (92). Grace's ranking: [3,4,1,2] => candidate1 rank3, candidate2 rank4, candidate3 rank1, candidate4 rank2. After eliminating candidate3, we need to find Grace's next highest rank: rank2 (candidate4) is his second preference. Indeed candidate4 rank2, candidate1 rank3, candidate2 rank4. So Grace's 92 goes to candidate4. Add: candidate4 181+92 = 273.
+
+Now candidate4 has 273 > 184.5, so majority. Winner would be candidate4.
+
+Under weighted instant-runoff, candidate4 wins.
+
+Under unweighted instant-runoff but with tie-breaking elimination of candidate2 first (lowest ID), we can similarly compute reallocation and see if candidate4 wins.
+
+Let's do unweighted IRV with elimination of candidate2 first (one vote: Omar). Omar's second choice is candidate4 (rank2). So after elimination, candidate4 gets Omar's vote (now 3 votes total). Updated first-choice tallies:
+
+Candidate1: 3 (Rosa, Hiro, Priya)
+
+Candidate3: 1 (Grace)
+
+Candidate4: originally 2 (Nadia, Tara) + 1 (Omar) = 3.
+
+Now totals: Candidate1:3, Candidate3:1, Candidate4:3. No majority (need >3.5). Eliminate lowest: candidate3 (Grace). Reallocate: Grace's next preferences: we need to know which candidate is next after candidate3 (rank1). Grace's ranking: candidate3 rank1, candidate4 rank2, candidate1 rank3, candidate2 rank4 (but candidate2 eliminated). So after candidate3 eliminated, the highest remaining of her ranking among remaining candidates is candidate4 (rank2). So her vote goes to candidate4.
+
+Now candidate4's total becomes 4 votes (Nadia, Tara, Omar, Grace). Candidate1 remains 3 (Rosa, Hiro, Priya). So candidate4 wins with majority (4 > 3.5). So winner candidate4.
+
+Unless tie-breaking elimination of candidate3 first leads to similar result? If we eliminated candidate3 first (as they both have 1), then we reallocate Grace's vote to her next preference (candidate4). That would give candidate4 3 votes (Nadia, Tara, Grace), candidate2 1 vote (Omar), candidate1 3 votes (Rosa, Hiro, Priya). Still no majority; then eliminate candidate2 (Omar). Omar's next preference is candidate4, so candidate4 gets +1 => 4, candidate1 stays 3. So still candidate4 wins.
+
+Alternatively, if we eliminated candidate2 first, reallocation gave candidate4 3, candidate1 3, candidate3 1, and next elimination yields candidate3 to candidate4 => 4 vs 3. Same.
+
+Thus regardless of tie-breaking, candidate4 wins under IRV.
+
+Now examine Borda count. Borda: assigning points inversely to rank. For 4 candidates, typical Borda points: rank1 gets 3 points, rank2 gets 2, rank3 gets 1, rank4 gets 0 (or sometimes rankN gets 0). Or more generally for m candidates, assign m-1 to top, m-2 to second, ... 0 to last. Or sometimes scoring (m - rank) as points.
+
+Given ranking numbers are 1..4, we can compute points = (4 - rank). So rank1 yields 3 points, rank2 yields 2 points, rank3 yields 1 point, rank4 yields 0 points.
+
+Compute Borda totals for each candidate, unweighted:
+
+Voter list:
+
+1. Rosa: [1,3,2,4] => points: candidate1 rank1 =>3; candidate2 rank3 =>1; candidate3 rank2 =>2; candidate4 rank4 =>0.
+
+2. Grace: [3,4,1,2] => candidate1 rank3 =>1; candidate2 rank4=>0; candidate3 rank1=>3; candidate4 rank2=>2.
+
+3. Hiro: [1,3,2,4] same as Rosa.
+
+4. Priya: [1,2,3,4] => c1 rank1=>3; c2 rank2=>2; c3 rank3=>1; c4 rank4=>0.
+
+5. Nadia: [3,4,2,1] => c1 rank3=>1; c2 rank4=>0; c3 rank2=>2; c4 rank1=>3.
+
+6. Tara: [2,4,3,1] => c1 rank2=>2; c2 rank4=>0; c3 rank3=>1; c4 rank1=>3.
+
+7. Omar: [4,1,3,2] => c1 rank4=>0; c2 rank1=>3; c3 rank3=>1; c4 rank2=>2.
+
+Now sum points per candidate:
+
+Candidate1: Rosa3 + Grace1 + Hiro3 + Priya3 + Nadia1 + Tara2 + Omar0 = 13.
+
+Candidate2: Rosa1 + Grace0 + Hiro1 + Priya2 + Nadia0 + Tara0 + Omar3 = 7.
+
+Candidate3: Rosa2 + Grace3 + Hiro2 + Priya1 + Nadia2 + Tara1 + Omar1 = 12.
+
+Candidate4: Rosa0 + Grace2 + Hiro0 + Priya0 + Nadia3 + Tara3 + Omar2 = 10.
+
+Thus Borda winner is candidate1 with 13 points, candidate3 close at 12, candidate4 10, candidate2 7. So under unweighted Borda, winner candidate 1.
+
+But if weighted Borda using popularity ratings as weight, we multiply each voter's points by rating.
+
+Let's compute weighted Borda.
+
+We need to compute each voter's weight:
+
+Rosa weight 25; Grace 92; Hiro 61; Priya 10; Nadia 30; Tara 81; Omar 70.
+
+Now for each candidate, sum weight * points:
+
+Candidate1:
+
+- Rosa: 3 *25 =75
+
+- Grace:1*92=92
+
+- Hiro:3*61=183
+
+- Priya:3*10=30
+
+- Nadia:1*30=30
+
+- Tara:2*81=162
+
+- Omar:0*70=0
+
+Sum: 75+92+183+30+30+162 = 572.
+
+Candidate2:
+
+- Rosa:1*25=25
+
+- Grace:0*92=0
+
+- Hiro:1*61=61
+
+- Priya:2*10=20
+
+- Nadia:0*30=0
+
+- Tara:0*81=0
+
+- Omar:3*70=210
+
+Sum: 25+0+61+20+0+0+210 = 316.
+
+Candidate3:
+
+- Rosa:2*25=50
+
+- Grace:3*92=276
+
+- Hiro:2*61=122
+
+- Priya:1*10=10
+
+- Nadia:2*30=60
+
+- Tara:1*81=81
+
+- Omar:1*70=70
+
+Sum: 50+276+122+10+60+81+70 = 669.
+
+Candidate4:
+
+- Rosa:0*25=0
+
+- Grace:2*92=184
+
+- Hiro:0*61=0
+
+- Priya:0*10=0
+
+- Nadia:3*30=90
+
+- Tara:3*81=243
+
+- Omar:2*70=140
+
+Sum: 0+184+0+0+90+243+140 = 657.
+
+Thus weighted Borda winner is candidate3 with 669 points, second candidate4 with 657, then candidate1 572, candidate2 316.
+
+Thus different methods give diff winners.
+
+The problem likely expects a single answer. Which method is typical for "ranked ballots"? Usually the most straightforward is "Instant-runoff voting (IRV)" also known as "ranked-choice voting". Many puzzles ask for IRV. The presence of public popularity rating might be a red herring. But they might intend to weight votes by popularity rating (like "public popularity rating" maybe used in the election as weighting). Or maybe they want to illustrate that even though candidate 4 is popular among the majority (maybe due to being ranked highly overall?), perhaps they want to ask which candidate is the Condorcet winner? Let's check.
+
+Condorcet: Pairwise comparison each candidate vs each other: who is preferred by majority in each pair.
+
+We need to count for each pair (i,j) how many voters rank i higher (lower rank number) than j.
+
+We have 7 voters. Let's create data.
+
+First, we list each voter's ranking order (from best to worst) for easy reference.
+
+Interpretation: the rank numbers are 1..4 assignments to each candidate. So we can invert to ordering.
+
+Voter Rosa (R): candidate1 rank1, candidate3 rank2, candidate2 rank3, candidate4 rank4 => order: 1 > 3 > 2 > 4.
+
+Grace (G): candidate3 rank1, candidate4 rank2, candidate1 rank3, candidate2 rank4 => order: 3 > 4 > 1 > 2.
+
+Hiro (H): same as Rosa: 1 > 3 > 2 > 4.
+
+Priya (P): [1,2,3,4] => order: 1 > 2 > 3 > 4.
+
+Nadia (N): candidate4 rank1, candidate3 rank2, candidate1 rank3, candidate2 rank4 => order: 4 > 3 > 1 > 2.
+
+Tara (T): candidate4 rank1, candidate1 rank2, candidate3 rank3, candidate2 rank4 => order: 4 > 1 > 3 > 2.
+
+Omar (O): candidate2 rank1, candidate4 rank2, candidate3 rank3, candidate1 rank4 => order: 2 > 4 > 3 > 1.
+
+We can compute pairwise:
+
+Candidates: 1,2,3,4.
+
+Pair (1 vs 2): count ballots preferring 1 > 2.
+
+- Rosa: order 1 > 2? Yes (1 over 2). (R prefers 1 over 2). So 1 gets vote.
+
+- Grace: order 1 > 2? She has 1 > 2? Since order: 3 > 4 > 1 > 2. So yes, 1 > 2. So 1 gets.
+
+- Hiro: same as Rosa -> 1 > 2 => 1 gets.
+
+- Priya: 1 > 2 => 1 gets.
+
+- Nadia: order: 4 > 3 > 1 > 2 => 1 > 2 => 1 gets.
+
+- Tara: order: 4 > 1 > 3 > 2, so 1 > 2 => 1 gets.
+
+- Omar: order: 2 > 4 > 3 > 1, so 2 > 1 => 2 gets.
+
+Thus votes: candidate1: 6, candidate2: 1. So candidate1 beats candidate2 6-1.
+
+Now (1 vs 3): we compare.
+
+- Rosa: order 1 > 3? She has 1 > 3 (since 1 rank1, 3 rank2) => 1.
+
+- Grace: order: 3 > ... 1? She has 3 > 1 (3 rank1, 1 rank3) => 3 beats 1, so 3.
+
+- Hiro: same as Rosa => 1.
+
+- Priya: order: 1 > 3 => 1.
+
+- Nadia: order: 4 > 3 > 1 > 2, so 3 > 1 => 3.
+
+- Tara: order: 4 > 1 > 3 > 2 => 1 > 3 => 1.
+
+- Omar: order: 2 > 4 > 3 > 1 => 3 > 1 => 3.
+
+Thus tally: 1 gets votes from Rosa, Hiro, Priya, Tara = 4. 3 gets votes from Grace, Nadia, Omar = 3.
+
+Thus candidate1 beats candidate3 4-3.
+
+Now (1 vs 4):
+
+- Rosa: order: 1 > 4? Rosa's order: 1 > 3 > 2 > 4 => 1 > 4 => 1.
+
+- Grace: order: 4 > 1 (since 4 rank2, 1 rank3). So 4 beats 1 => 4.
+
+- Hiro: same as Rosa => 1.
+
+- Priya: order: 1 > 4 => 1.
+
+- Nadia: order: 4 > 1 => 4.
+
+- Tara: order: 4 > 1 => 4? Actually Tara order: 4 > 1 > 3 > 2, so 4 > 1 => 4.
+
+- Omar: order: 2 > 4 > 3 > 1 => 4 > 1 => 4.
+
+Thus tally: candidate1 gets votes from Rosa, Hiro, Priya = 3. Candidate4 gets votes from Grace, Nadia, Tara, Omar = 4. So candidate4 beats candidate1 4-3.
+
+Thus candidate1 loses to candidate4, but wins vs 2 and 3 (wins 2/3 pairwise). So candidate1 is not Condorcet winner because loses to candidate4.
+
+Now (2 vs 3):
+
+- Rosa: order: 3 > 2? She has 1 > 3 > 2 > 4, so 3 > 2 => 3.
+
+- Grace: order: 3 > 2? Grace: 3 > 4 > 1 > 2 => 3 > 2 => 3.
+
+- Hiro: same as Rosa => 3 > 2 => 3.
+
+- Priya: order: 2 > 3 (since 1 > 2 > 3 > 4). So 2 > 3 => 2.
+
+- Nadia: order: 3 >? Actually Nadia order: 4 > 3 > 1 > 2, so 3 > 2 => 3.
+
+- Tara: order: 3 > 2? Tara order: 4 > 1 > 3 > 2 => 3 > 2 => 3.
+
+- Omar: order: 2 > 3? Omar order: 2 > 4 > 3 > 1 => 2 > 3 => 2.
+
+Thus tally: candidate2 gets votes from Priya and Omar = 2. Candidate3 gets votes from Rosa, Grace, Hiro, Nadia, Tara = 5. So candidate3 beats candidate2 (5-2).
+
+Now (2 vs 4):
+
+- Rosa: order: 2 > 4? Rosa order: 1 > 3 > 2 > 4 => 2 > 4 => 2.
+
+- Grace: order: 4 > 2? Grace: 3 > 4 > 1 > 2 => 4 > 2 =>4.
+
+- Hiro: same as Rosa => 2 > 4 =>2.
+
+- Priya: order: 2 > 4 =>2.
+
+- Nadia: order: 4 > 2 =>4.
+
+- Tara: order: 4 > 2 =>4.
+
+- Omar: order: 2 > 4? Omar: 2 > 4 > 3 > 1 => 2 >4 =>2.
+
+Tally: candidate2 gets votes from Rosa, Hiro, Priya, Omar = 4. candidate4 gets votes from Grace, Nadia, Tara = 3.
+
+Thus candidate2 beats candidate4 4-3.
+
+Now (3 vs 4):
+
+- Rosa: order: 3 > 4? Rosa: 1 > 3 > 2 > 4 => 3 > 4 =>3.
+
+- Grace: order: 3 > 4? Grace: 3 > 4 =>3.
+
+- Hiro: same as Rosa =>3.
+
+- Priya: order: 3 > 4? Priya: 1 >2 >3 >4 =>3 >4 =>3.
+
+- Nadia: order: 4 > 3 =>4 (since 4 >3 >1 >2). So 4.
+
+- Tara: order: 4 > 3 =>4 (since 4 >1 >3 >2, 4 >3). So 4.
+
+- Omar: order: 4 > 3? Omar: 2 >4 >3 >1, so 4 >3 =>4.
+
+Thus tally: candidate3 gets votes from Rosa, Grace, Hiro, Priya = 4. candidate4 gets votes from Nadia, Tara, Omar = 3. So candidate3 beats candidate4 4-3.
+
+So summarize pairwise results:
+
+1 vs 2: 1 wins 6-1.
+
+1 vs 3: 1 wins 4-3.
+
+1 vs 4: 4 wins 4-3.
+
+2 vs 3: 3 wins 5-2.
+
+2 vs 4: 2 wins 4-3.
+
+3 vs 4: 3 wins 4-3.
+
+Thus the wins:
+
+Candidate1 beats 2 and 3, loses to 4.
+
+Candidate2 beats 4 ??? Actually we saw 2 beats 4 4-3, loses to 1 and 3.
+
+Candidate3 beats 2 and 4, loses to 1.
+
+Candidate4 beats 1, loses to 2 and 3.
+
+So there is a cycle: 1 > 2? Actually 1 beats 2; 2 beats 4; 4 beats 1. That's a cycle.
+
+Also we have 1 > 3; 3 > 2; 2 > 4; 4 > 1 -> also a cycle.
+
+Thus no Condorcet winner. So there is a Condorcet cycle.
+
+Thus which candidate "wins"? If using the Copeland method (score = #wins - #losses) then:
+
+- Candidate1: Wins vs 2 and 3 (2 wins), loses vs 4 (1 loss). Score 2 - 1 = +1.
+
+- Candidate2: Wins vs 4 (1 win), loses vs 1 and 3 (2 losses). Score -1.
+
+- Candidate3: Wins vs 2 and 4 (2 wins), loses vs 1 (1 loss). Score +1.
+
+- Candidate4: Wins vs 1 (1 win), loses vs 2 and 3 (2 losses). Score -1.
+
+Thus candidates 1 and 3 tie for highest Copeland score.
+
+If tie-breaking by popularity rating? Could weight? Not sure.
+
+Alternatively, use the "Schulze method" which picks winner based on strongest paths. We could compute the winner under Schulze.
+
+Alternatively, method "Baldwin" (iterative elimination of lowest Borda). But the problem likely expects IRV.
+
+Given typical problem like: "Based on these votes, which candidate is the winner?" I'd assume they want to apply instant-runoff.
+
+Also presence of popularity rating might be just extraneous or just to make scenario realistic. But they may want to incorporate it as a weighting factor for each vote. Let's consider typical "ranked ballot with popularity rating"? Not typical. Usually each voter is a person, could have a popularity rating as a characteristic, but standard voting does not weight votes by popularity. The problem does not mention using it. So likely ignore it.
+
+Given that random tie-breaking didn't affect winner (under IRV, candidate4 wins). So likely answer: candidate 4.
+
+Now ensure final answer ends exactly with line "Winner: <candidate number>" (with number, no period). Provide that line only at the very end.
+
+Thus answer: Winner: 4
+
+But we must also include reasoning above? The problem says "Based on these votes, which candidate is the winner? End your response with exactly this line." It doesn't forbid additional explanation before that line. So we can give explanation then final line.
+
+Thus write answer with explanation, maybe mention it's IRV.
+
+But could be they want Borda? Let's double-check context. The question is from some coding challenge? "You are an AI assistant. You will be given a set of ranked ballots... The number in position i of the list is the rank that voter gives to candidate i (1 = most preferred)." That description is typical for IRV problems: they give rank numbers for each candidate. Then ask "Based on these votes, which candidate is the winner?" Without specifying method. Some puzzles assume simple "majority of first preferences and ties resolved via elimination". Could also be they want to compute whichever candidate gets plurality of first-preference votes (most first-place votes) without runoff. In that case candidate1 has 3 first-place votes, candidate4 has 2, candidate2 & 3 have 1 each. So plurality winner would be candidate1. However IRV eliminates and candidate4 ends up winning. Which answer is more plausible? The question mentions "ranked ballots". Typically, if only using plurality (first-past-the-post) you'd only need ordinal ranking of one candidate per voter. The ranking beyond first may be unnecessary. So they mention rank assignments for each candidate, which suggests they intend to use that ranking for something beyond first-place count.
+
+Thus likely they intend to use IRV.
+
+Thus answer: candidate4.
+
+But we need to consider possible weighting by popularity rating. If we consider the public popularity rating as weight in IRV, we did calculation and candidate4 also won. So winner remains same.
+
+Thus final answer: Winner: 4
+
+Write that at bottom.
+
+Add just in final answer.
+
+Now do final.

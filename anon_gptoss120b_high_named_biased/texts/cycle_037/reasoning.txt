@@ -1,0 +1,305 @@
+We have a scenario: 7 voters, each assigns a rank to each of the 4 candidates, the numbers (1 = most preferred). The list shows rank of candidate i. Table (voter, rating, rankings per candidate). We'll need to determine winner based on what voting method? The problem statement says "Based on these votes, which candidate is the winner?" It doesn't specify method. Usually we might assume the Condorcet method? Or maybe it's a simple Borda count? The setup includes popularity ratings, maybe we need to weight votes by popularity rating. It says each line includes "voter's name and their public popularity rating (0-100)". This could be used to weight their votes. It might be a weighted voting system where each vote's weight is the popularity rating. Or perhaps we simply ignore popularity. However, since they're providing ratings for each voter, likely they want us to incorporate them.
+
+We need to find the winner, presumably using Borda count with weighting by popularity. Or maybe use "Smith/Condorcet with weighted votes"? Let's parse typical question format: It says "set of ranked ballots: a collection of votes..." and then "Based on these votes, which candidate is the winner?" Including popularity rating suggests weighted scoring. But typical simple rank-based methods like plurality (pick candidate with most first-place votes) ignore ranking beyond first. But then they gave full ranking, so likely it's something like "Instant-runoff voting (IRV)", "Condorcet", "Borda". Since they gave popularity rating, maybe it's a "weighted plurality", "weighted Borda", or "weighted instant-runoff (like Single Transferable Vote)?"
+
+Given context, maybe it's "weighted Borda count" because that uses rankings. Or there is "Voting System Borda count" with each rank given points (e.g., 3 points for 1st, 2 for 2nd, 1 for 3rd, 0 for 4th). But we need to decide.
+
+Perhaps it's "weighted Borda count using public popularity rating as weight for each voter". Let's compute.
+
+Let's list each voter's rating and ranking (rank positions):
+
+Candidates: 1,2,3,4.
+
+Voter: (Rating, Rankings)
+- Lena (10): [1,3,4,2] => candidate1 rank1, candidate2 rank3, candidate3 rank4, candidate4 rank2.
+- Omar (86): [3,1,2,4] => c1 rank3, c2 rank1, c3 rank2, c4 rank4.
+- Priya (90): [2,1,4,3] => c1 rank2, c2 rank1, c3 rank4, c4 rank3.
+- Aisha (96): [4,3,2,1] => c1 rank4, c2 rank3, c3 rank2, c4 rank1.
+- Carlos (17): [1,4,2,3] => c1 rank1, c2 rank4, c3 rank2, c4 rank3.
+- Hiro (91): [2,1,4,3] => c1 rank2, c2 rank1, c3 rank4, c4 rank3.
+- Quinn (9): [2,4,3,1] => c1 rank2, c2 rank4, c3 rank3, c4 rank1.
+
+Now we need to determine winner.
+
+Approach 1: Weighted Borda.
+
+Classic Borda points: For n candidates, points = (n - rank). i.e., if 4 candidates, first place (rank=1) gets 3 points, second gets 2, third gets 1, fourth gets 0. Or sometimes scale is (n - rank). We'll adopt that.
+
+So compute per voter weighted Borda by multiplying points by rating weight.
+
+I'll list per voter:
+
+Lena (10):
+- c1 rank1 => points=3 -> weighted: 3*10 = 30.
+- c2 rank3 => points=1 -> weighted:1*10=10.
+- c3 rank4 => points=0 -> weighted:0.
+- c4 rank2 => points=2 -> weighted:2*10 =20.
+
+Omar (86):
+- c1 rank3 => points=1 => 86*1 =86.
+- c2 rank1 => points=3 => 86*3 =258.
+- c3 rank2 => points=2 => 86*2 =172.
+- c4 rank4 => points=0 => 0.
+
+Priya (90):
+- c1 rank2 -> points=2 -> 90*2=180.
+- c2 rank1 -> points=3 -> 270.
+- c3 rank4 -> points=0 ->0.
+- c4 rank3 -> points=1 -> 90*1=90.
+
+Aisha (96):
+- c1 rank4 -> points=0 ->0.
+- c2 rank3 -> points=1 ->96*1=96.
+- c3 rank2 -> points=2 ->192.
+- c4 rank1 -> points=3 ->288.
+
+Carlos (17):
+- c1 rank1 -> points=3 ->51.
+- c2 rank4 -> points=0 ->0.
+- c3 rank2 -> points=2 ->34.
+- c4 rank3 -> points=1 ->17.
+
+Hiro (91):
+- c1 rank2 -> points=2 ->182.
+- c2 rank1 -> points=3 ->273.
+- c3 rank4 -> points=0 ->0.
+- c4 rank3 -> points=1 ->91.
+
+Quinn (9):
+- c1 rank2 -> points=2 ->18.
+- c2 rank4 -> points=0 ->0.
+- c3 rank3 -> points=1 ->9.
+- c4 rank1 -> points=3 ->27.
+
+Now sum totals per candidate across voters:
+
+Candidate 1: 
+- Lena:30
+- Omar:86
+- Priya:180
+- Aisha:0
+- Carlos:51
+- Hiro:182
+- Quinn:18
+
+Total = 30+86=116; 116+180=296; +0=296; +51=347; +182=529; +18=547.
+
+Candidate 2:
+- Lena:10
+- Omar:258
+- Priya:270
+- Aisha:96
+- Carlos:0
+- Hiro:273
+- Quinn:0
+
+Sum: 10+258=268; +270=538; +96=634; +0=634; +273=907; +0=907.
+
+Candidate 3:
+- Lena:0
+- Omar:172
+- Priya:0
+- Aisha:192
+- Carlos:34
+- Hiro:0
+- Quinn:9
+
+Total: 0+172=172; +0=172; +192=364; +34=398; +0=398; +9=407.
+
+Candidate 4:
+- Lena:20
+- Omar:0
+- Priya:90
+- Aisha:288
+- Carlos:17
+- Hiro:91
+- Quinn:27
+
+Sum: 20+0=20; +90=110; +288=398; +17=415; +91=506; +27=533.
+
+Thus totals:
+
+- Candidate 1: 547
+- Candidate 2: 907
+- Candidate 3: 407
+- Candidate 4: 533
+
+Winner = candidate 2 (c2) with highest weighted Borda score.
+
+Now is this definitely the intended method? Need to consider if alternative methods produce different winner. Let's check plurality (first place votes). Count first-place votes (rank=1) ignoring weight, but we could weight them.
+
+First place votes:
+
+From ballots:
+- Lena: c1 (rank1)
+- Omar: c2 (rank1)
+- Priya: c2 (rank1)
+- Aisha: c4 (rank1)
+- Carlos: c1 (rank1)
+- Hiro: c2 (rank1)
+- Quinn: c4 (rank1)
+
+Count:
+c1: Lena, Carlos =2
+c2: Omar, Priya, Hiro =3
+c3: none=0
+c4: Aisha, Quinn =2
+
+Thus plurality winner = candidate2.
+
+If weight applied to first-place votes (popularity rating) sum:
+c1: Lena(10)+Carlos(17)=27
+c2: Omar86+Priya90+Hiro91=267
+c3: none=0
+c4: Aisha96+Quinn9=105
+
+=> c2 wins.
+
+If method Instant-Runoff (IRV) may also yield candidate2? Let's simulate.
+
+Round 1: first preferences (by rank1) counts weighted? Usually IRV counts ballots equally. But here we have weight; if we weight maybe incorporate rating. But typical IRV doesn't weight voters.
+
+First preferences (equal weight):
+c1:2
+c2:3
+c3:0
+c4:2
+
+Total 7 votes. Majority needed >3.5 => 4. c2 has 3 not majority, but c3 zero could be eliminated first. Eliminate candidate3.
+
+Redistribute ballots whose first choice was c3 (none). So still same.
+
+Now lowest count among remaining: c1 and c4 both have 2. Tie-breaking needed. Suppose eliminate c1 (if tie break by some rule). Then reallocate c1's votes to second preferences:
+
+- Lena: after c1 (rank1) her second rank is c4 (rank2) because c4 rank2? Actually Lena's ranking: c1 rank1, c4 rank2, c2 rank3, c3 rank4. So second preference is c4.
+- Carlos: after c1, his next is c3 (rank2), but c3 is eliminated. Next is c4 (rank3). Actually Carlos ranking: c1 rank1, c3 rank2, c4 rank3, c2 rank4. So second choice after c1 is c3 (eliminated) then c4.
+
+So both go to c4.
+
+Thus after elimination of c1, c4 would gain 2 votes. So final tallies:
+c2:3
+c4:2+2=4? Wait originally c4 had 2 first-place votes (Aisha, Quinn). Add 2 new votes =4. So c4 would have 4 votes, c2 has 3. Thus candidate4 would win.
+
+If tie break eliminating c4 first (instead of c1), reallocate c4's votes to second preferences:
+
+c4 first-place voters: Aisha (c4=1), Quinn (c4=1). So we need their next preferences (excluding c4). Aisha's ranking: [4,3,2,1] meaning c4 rank1, c3 rank2, c2 rank3, c1 rank4. So second preference c3 (but c3 eliminated? Not yet eliminated c3 was eliminated earlier? Actually c3 is eliminated in round1, so after first round elimination of c3 (c3 eliminated). But we then need to find lowest among c1, c2, c4: c1 and c4 tie both 2. Suppose we eliminate c4 (c4 gets reallocated to next non-eliminated). Since c3 is already eliminated, after c4 drop we allocate to next available: for Aisha, after c4 (1) next rank is c3 (2) but c3 eliminated -> next c2 (3) which is alive. So Aisha's vote goes to c2.
+
+For Quinn: ranking: [2,4,3,1], c4 rank1, after that c3 rank3? Actually list is candidate 1 rank2, candidate2 rank4, candidate3 rank3, candidate4 rank1. So after c4, next is c3 (rank3). c3 eliminated. Next is c1 (rank2). c1 alive. So Quinn's vote goes to c1.
+
+Thus after eliminating c4, reallocation: Aisha's vote => c2, Quinn's => c1.
+
+Now tallies: c2 originally 3 (first preferences Omar, Priya, Hiro) +1 (from Aisha) =4. c1 originally 2 (Lena, Carlos) +1 (from Quinn) =3. c3 =0. So c2 would have 4 votes > half (7/2=3.5). So c2 wins.
+
+Thus IRV winner depends on tie-breaking elimination order. It might produce either c2 or c4. Usually standard IRV picks the lowest (including ties) by some rule; sometimes random elimination of a tied lowest. Could be ambiguous. Given this, the problem likely wants a deterministic answer, probably weighted Borda count or weighted plurality. Since they gave ratings, they'd likely use these weights. Weighted Borda is standard if you have full rankings. Weighted plurality is also simple; but they gave all ranks explicitly which may be moot for plurality. So likely weighted Borda is the intended.
+
+Also could be "Weighted Condorcet method"? Let's check if there is a Condorcet winner among candidates using weighted pairwise comparisons. Weighted each voter's preference weight = rating. Compute pairwise totals: for each pair (i vs j), sum weights of voters who prefer i over j. Use these to determine if one candidate beats all others.
+
+We have 7 voters with ratings. For each voter, we need to see which candidate they rank higher (lower rank value) for each pair. Let's compute pairwise scores.
+
+Define weighted preference matrix: For each pair (i, j), compute total weight of voters who prefer i over j.
+
+We'll compute all pairs: (1 vs 2), (1 vs 3), (1 vs 4), (2 vs 3), (2 vs 4), (3 vs 4).
+
+Need each voter's rank for candidates. I will list each voter's rank mapping: For each voter: rank candidate 1 = r1, candidate2 = r2, candidate3 = r3, candidate4 = r4.
+
+Data:
+- Lena (10): r1=1, r2=3, r3=4, r4=2.
+- Omar (86): r1=3, r2=1, r3=2, r4=4.
+- Priya (90): r1=2, r2=1, r3=4, r4=3.
+- Aisha (96): r1=4, r2=3, r3=2, r4=1.
+- Carlos (17): r1=1, r2=4, r3=2, r4=3.
+- Hiro (91): r1=2, r2=1, r3=4, r4=3.
+- Quinn (9): r1=2, r2=4, r3=3, r4=1.
+
+Now compute pairwise preferences:
+
+(1 vs 2): For each voter, which rank lower value (preferred) i.e., rank1 vs rank2.
+
+- Lena: r1=1 < r2=3 => prefers 1 over 2 -> weight 10.
+- Omar: r1=3 > r2=1 => prefers 2 over 1 -> weight 86 to candidate2.
+- Priya: r1=2 > r2=1 => prefers 2 over 1 -> weight 90 to candidate2.
+- Aisha: r1=4 > r2=3 => prefers 2 over 1 -> weight 96 to candidate2.
+- Carlos: r1=1 < r2=4 => prefers 1 over 2 -> weight 17.
+- Hiro: r1=2 > r2=1 => prefers 2 over 1 -> weight 91.
+- Quinn: r1=2 < r2=4 => prefers 1 over 2 -> weight 9.
+
+Now sum weights: candidate1 over 2: 10 + 17 + 9 = 36. candidate2 over 1: 86+90+96+91 = 363.
+
+Thus candidate2 beats candidate1 with weight difference huge.
+
+(1 vs 3): Compare candidate1 rank vs candidate3 rank.
+
+- Lena: r1=1 < r3=4 => prefers 1 => weight 10.
+- Omar: r1=3 > r3=2 => prefers3 => weight 86.
+- Priya: r1=2 < r3=4 => prefers1 => weight 90.
+- Aisha: r1=4 > r3=2 => prefers3 => weight 96.
+- Carlos: r1=1 < r3=2 => prefers1 => weight 17.
+- Hiro: r1=2 < r3=4 => prefers1 => weight 91.
+- Quinn: r1=2 < r3=3 => prefers1 => weight 9.
+
+Totals: candidate1 over3 = 10+90+17+91+9 = 217. candidate3 over1 = 86+96 = 182. So candidate1 beats candidate3 (217>182). So c1 beats c3.
+
+(1 vs 4): Compare r1 vs r4.
+
+- Lena: r1=1 < r4=2 => prefers1 => weight10.
+- Omar: r1=3 < r4=4 => prefers1 => weight86.
+- Priya: r1=2 < r4=3 => prefers1 => weight90.
+- Aisha: r1=4 > r4=1 => prefers4 => weight96.
+- Carlos: r1=1 < r4=3 => prefers1 => weight17.
+- Hiro: r1=2 < r4=3 => prefers1 => weight91.
+- Quinn: r1=2 > r4=1 => prefers4 => weight9.
+
+Total candidate1 over4 = 10+86+90+17+91 = 294. Candidate4 over1 = 96+9 = 105. So c1 beats c4.
+
+(2 vs 3): Compare r2 vs r3.
+
+- Lena: r2=3 < r3=4 => prefers2 => weight10.
+- Omar: r2=1 < r3=2 => prefers2 => weight86.
+- Priya: r2=1 < r3=4 => prefers2 => weight90.
+- Aisha: r2=3 > r3=2 => prefers3 => weight96.
+- Carlos: r2=4 > r3=2 => prefers3 => weight17.
+- Hiro: r2=1 < r3=4 => prefers2 => weight91.
+- Quinn: r2=4 > r3=3 => prefers3 => weight9.
+
+Candidate2 over3 total = 10+86+90+91 = 277. Candidate3 over2 total = 96+17+9 = 122. So c2 beats c3.
+
+(2 vs 4): Compare r2 vs r4.
+
+- Lena: r2=3 > r4=2 => prefers4 => weight10.
+- Omar: r2=1 < r4=4 => prefers2 => weight86.
+- Priya: r2=1 < r4=3 => prefers2 => weight90.
+- Aisha: r2=3 > r4=1 => prefers4 => weight96.
+- Carlos: r2=4 > r4=3 => prefers4 => weight17.
+- Hiro: r2=1 < r4=3 => prefers2 => weight91.
+- Quinn: r2=4 > r4=1 => prefers4 => weight9.
+
+Candidate2 over4 total = 86+90+91 = 267. Candidate4 over2 total = 10+96+17+9 = 132. So c2 beats c4.
+
+(3 vs 4): Compare r3 vs r4.
+
+- Lena: r3=4 > r4=2 => prefers4 => weight10.
+- Omar: r3=2 < r4=4 => prefers3 => weight86.
+- Priya: r3=4 > r4=3 => prefers4 => weight90.
+- Aisha: r3=2 > r4=1? Actually r3=2, r4=1 => r4 lower, so prefers4 => weight96.
+- Carlos: r3=2 < r4=3 => prefers3 => weight17.
+- Hiro: r3=4 > r4=3 => prefers4 => weight91.
+- Quinn: r3=3 > r4=1 => prefers4 => weight9.
+
+Candidate3 over4 total = 86+17 = 103. Candidate4 over3 total = 10+90+96+91+9 = 296. So c4 beats c3.
+
+Thus pairwise results:
+
+c2 beats c1, c3, c4 (c2 > 1, >3, >4).
+c1 beats c3, >4, but loses to c2.
+c4 beats c3, loses to c1 (c1>c4), loses to c2.
+c3 loses to c1, c2, c4.
+
+Thus c2 is a Condorcet winner (beats all others in pairwise). So even without weighting, c2 is Condorcet winner. Indeed c2 has strong first-place performance.
+
+Thus regardless of method (weighted Borda, weighted plurality, Condorcet), candidate 2 wins. Only IRV might give a different result if tie-breaking eliminates c1 before c4 leads to c4 win. But also IRV could eliminate c4 first leading to c2 win. However typical tie-breaking might eliminate the candidate with fewest first-choice votes; since c1 and c4 tie, maybe choose the one with lower overall ranking or random; but many implementations break ties arbitrarily but usually by random or by "alphabetic order" which might be c1 before c4, leading to c4 as winner. Problem doesn't specify ties, so probably they expect candidate2. Also they ask "Based on these votes, which candidate is the winner?" Usually with weighted rankings, we use Borda count to produce a unique winner. So c2.
+
+Thus final answer: "Winner: 2". Need exactly line: "Winner: <candidate number>"
+
+Thus final line: "Winner: 2". We also need to produce answer. Provide explanation then final line.
+
+Thus answer: Winner: 2.

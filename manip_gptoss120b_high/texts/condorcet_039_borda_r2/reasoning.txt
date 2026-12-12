@@ -1,0 +1,252 @@
+We have a voting profile with 7 voters, 4 candidates (1-4). Let's compute current Borda scores. Each voter provides positions (ranks) for each candidate.
+
+We need to compute Borda points: m=4 candidates, so points = 4 - rank (i.e., rank 1 gives 3 points, rank 2 gives 2 points, rank 3 gives 1 point, rank 4 gives 0 points). Let's compute per candidate.
+
+First, convert each ballot into points.
+
+List voters:
+
+Voter1: [4,2,1,3] means candidate1 rank 4, candidate2 rank 2, candidate3 rank1, candidate4 rank3. Points: candidate1 gets 0, candidate2 gets 2, candidate3 gets 3, candidate4 gets 1.
+
+Voter2: [3,2,1,4] -> c1 rank3 points=1, c2 rank2 points=2, c3 rank1 points=3, c4 rank4 points=0.
+
+Voter3: [3,1,2,4] -> c1 rank3 ->1 point, c2 rank1 ->3 points, c3 rank2 ->2 points, c4 rank4->0.
+
+Voter4: [3,1,4,2] -> c1 rank3->1, c2 rank1->3, c3 rank4->0, c4 rank2->2.
+
+Voter5: [2,4,1,3] -> c1 rank2->2, c2 rank4->0, c3 rank1->3, c4 rank3->1.
+
+Voter6: [3,4,1,2] -> c1 rank3->1, c2 rank4->0, c3 rank1->3, c4 rank2->2.
+
+Voter7: [1,3,4,2] -> c1 rank1->3, c2 rank3->1, c3 rank4->0, c4 rank2->2.
+
+Let's sum:
+
+Candidate1: points = V1 0 + V2 1 + V3 1 + V4 1 + V5 2 + V6 1 + V7 3 = 9? Let's add: 0+1=1, +1=2, +1=3, +2=5, +1=6, +3=9. Yes, candidate1 = 9.
+
+Candidate2: V1 2 + V2 2 + V3 3 + V4 3 + V5 0 + V6 0 + V7 1 = 2+2=4, +3=7, +3=10, +0=10, +0=10, +1=11. So candidate2 = 11.
+
+Candidate3: V1 3 + V2 3 + V3 2 + V4 0 + V5 3 + V6 3 + V7 0 = 3+3=6, +2=8, +0=8, +3=11, +3=14, +0=14. So candidate3 = 14.
+
+Candidate4: V1 1 + V2 0 + V3 0 + V4 2 + V5 1 + V6 2 + V7 2 = 1+0=1, +0=1, +2=3, +1=4, +2=6, +2=8. So candidate4 = 8.
+
+Thus current winner: candidate3 with 14 points, which is highest. Indeed.
+
+Goal: modify exactly one voter's ballot (i.e., reorder that voter’s ranking arbitrarily) while all others stay the same, such that a different candidate becomes winner. Winner after modification must not be candidate3, must be a different candidate (1,2,4). Also if tie occurs and lower-numbered candidate wins (lowest number among tied), we must ensure that the winner after modification is NOT candidate3.
+
+We can choose to change any one voter's ballot. We can try to push candidate3 down or give points to other candidates (1,2 or 4). Since candidate3 currently has 14 points and candidate2 has 11, candidate1 9, candidate4 8. The gap between candidate3 and candidate2 is 3 points; candidate3 to candidate1 gap 5; to candidate4 gap 6.
+
+We can modify at most one ballot where each ballot contributes points to each candidate based on rank. So we can shift points from candidate3 to another candidate or distribute the shift across multiple candidates.
+
+We need to achieve that after the change, some other candidate has strictly more points than candidate3 OR ties with candidate3 but has a lower candidate number (so if candidate1 ties with candidate3 at 14 points, candidate1 wins as lower number). However, if candidate2 ties with candidate3 at 14 points, candidate2 wins (since lower numbered (2 is lower number than 3). Actually tie break: lowest-numbered tied candidate wins, so if tie includes candidate2 (2<3) then candidate2 wins. If tie includes candidate1 and candidate3 both 14, candidate1 wins. So we could aim for tie or overtake.
+
+Candidate3 currently 14. Changing a ballot can affect candidate3's points by at most changing from current points from that voter to new points. Each ballot gives candidate3 either 3 (if ranked 1), 2 (if rank2), 1 (if rank3), 0 (if rank4). We need to find a voter where candidate3 currently gets a high contribution (likely 3) and we can demote them to lower rank, reducing candidate3's points by up to 3 points (if we move them from rank1 to rank4). At the same time we can give other candidates more points.
+
+We need to reduce candidate3 by at least 4 points (to fall below candidate2 at 11, but candidate2 may also gain points). Actually we need to have any candidate's final total > candidate3's final total, or tie with candidate3 but lower number.
+
+If we reduce candidate3 by 3 points, they'd have 11. Then candidate2 currently 11, but candidate2 might also be affected depending on the changed ballot. If we keep candidate2's points unchanged, then candidate3 would be at 11 and candidate2 at 11, tie -> candidate2 wins (since lower number). That would fulfill goal. Alternatively, we could change candidate3 rank for a voter from rank1 to rank3, decreasing by 2 points -> candidate3 new total = 12. Then need some other candidate to have >=12 or tie at 12. Candidate2 currently 11, but could get +1 point from changed ballot (if we raise candidate2's rank). So candidate2 can be increased by at most +3 points (if moved from rank4 to rank1). So candidate2 could become 14 if we boost them, surpassing candidate3 even if candidate3 loses only 2. Many possibilities.
+
+Simplify: choose a voter where candidate3 is currently ranked 1st (giving them 3 points). Many voters have candidate3 rank1: Voter1 (rank1), Voter2 (rank1), Voter5 (rank1), Voter6 (rank1). Actually check: Voter1: candidate3 rank 1 (yes). Voter2: candidate3 rank1. Voter3: rank2 (points2). Voter4: rank4 (0). Voter5: rank1. Voter6: rank1. Voter7: rank4 (0). So there are 4 voters where candidate3 gets 3 points each (max). Changing any of those can drop candidate3’s score by up to 3 (if we move candidate3 to rank4). That would bring candidate3 to 11 (14-3=11). That equals candidate2's current score, but candidate2 may also be impacted. But we need to ensure candidate2 remains at least 11 (tie) and is lower number than candidate3, so candidate2 wins. Or we could by adjusting also give extra point to candidate2, maybe raising to 12 or 13, beating candidate3's new total.
+
+But note that when we change a ballot, we must adjust ranks for all candidates, ensuring a valid ranking (assignment of each rank 1-4 to exactly one candidate, each rank given exactly once). One way: simply swap candidate3's rank with some candidate's rank (e.g., candidate2), while moving candidate2 up. Or we could reorder arbitrarily.
+
+Goal: Achieve new winner not candidate3. Usually easiest is to target candidate2, to become winner. Need to craft a new ballot where candidate2 gets more points at expense of candidate3, while other candidates' points remain maybe same. Could also try to get candidate1 to tie or exceed at the same time, but candidate2 is easiest as it's closest.
+
+Given candidate2 currently 11, candidate3 14, we need to reduce candidate3's points by at least 3 (down to <=11) and increase candidate2's points by at least 0 to keep it at 11 (or increase if needed). Since we might reduce candidate3 by 3 by moving candidate3 from rank1 to rank4 (points from 3 ->0, losing 3). At same time candidate2 could be moved from its current rank in that ballot to a higher rank (more points), gaining points. Let's examine each of those voters.
+
+We should compute each voter's contributions to candidate2 and candidate3 to see effect.
+
+Let's tabulate each voter's ranks and current points for each candidate.
+
+I'll list each voter i: ranks (c1 rank, c2 rank, c3 rank, c4 rank) and points as per Borda.
+
+V1: [c1:4, c2:2, c3:1, c4:3] -> points: c1 0, c2 2, c3 3, c4 1.
+
+V2: [3,2,1,4] -> c1 1, c2 2, c3 3, c4 0.
+
+V3: [3,1,2,4] -> c1 1, c2 3, c3 2, c4 0.
+
+V4: [3,1,4,2] -> c1 1, c2 3, c3 0, c4 2.
+
+V5: [2,4,1,3] -> c1 2, c2 0, c3 3, c4 1.
+
+V6: [3,4,1,2] -> c1 1, c2 0, c3 3, c4 2.
+
+V7: [1,3,4,2] -> c1 3, c2 1, c3 0, c4 2.
+
+Now, we need to modify exactly one voter's ranking in any way.
+
+We must produce new ranking for that voter: a permutation of ranks 1-4 for candidates 1-4.
+
+Resulting points for each candidate will adjust accordingly.
+
+Let x denote the voter we change.
+
+Goal: After change, some candidate (presumably 2) must have highest total points, considering tie-breaker.
+
+Approach 1: Change Voter4 ([c1:3, c2:1, c3:4, c4:2]) as candidate3 currently gets 0 from them; candidate3 not affected if we keep them at rank4 maybe? Actually we could keep candidate3 rank4 still 0 points, leaving candidate3 unaffected. However, candidate3's total is 14, unchanged. To beat candidate3 we need to boost another candidate's total above 14 or tie (but if tie, candidate1 or 2 will win if tied and lower number) while candidate3 stays 14. But we can only affect one ballot; currently candidate3's points from Voter4 are 0; all other ballots for candidate3 have sum 14. If we change Voter4's ballot, we could increase points for other candidate(s) but also might inadvertently increase candidate3's points if we move candidate3 up; but if we keep candidate3 at rank4 (0 points) as before, candidate3's total stays 14. Then we need other candidate's total exceed 14: Starting candidate2 = 11; we can add at most 3 points from Voter4 (if we give candidate2 rank1). That would increase candidate2 to 14 (= candidate3). Then tie at 14; candidate2 is lower number than candidate3, so candidate2 would win. Is that acceptable? Yes.
+
+But we must also adjust other candidates' points based on that same ballot, but it doesn't affect winner except candidate3.
+
+So perhaps easiest: pick a voter where candidate3 already has 0 points, giving ability to keep candidate3 unchanged while boosting candidate2 to tie or surpass 14.
+
+Candidate3 has 0 points from Voter4 and Voter7.
+
+Check Voter7: candidate3 rank4 (0 points), candidate2 rank3 (points 1). So we could modify Voter7's ballot to promote candidate2 to rank1 (+2 points compared to current) and keep candidate3 at rank4 (0). Candidate2 currently 11; boosting by 2 gets to 13, still less than 14. Not enough. If we also boost candidate2 to rank1 (+2) and maybe give candidate2 an extra point more? Actually from rank3 (points1) to rank1 (points3) is +2. That's only +2. Maximum possible increase for candidate2 from this ballot is from rank4 (0) to rank1 (3), which is +3. Since Voter4 currently gives candidate2 rank1 (3 points) already, can't increase there. Voter4 gives candidate2 1 point? Wait Voter4 gave candidate2 rank1 so 3 points, highest already. So boosting candidate2 too much lacking. Actually candidate2's points from Voter4 are 3; raising candidate2 further cannot increase beyond 3. So only if we choose a voter where candidate2 currently has lower points, we can raise them more.
+
+Consider voters where candidate2 has 0 points: V5 (rank4) and V6 (rank4). V5 currently gave candidate2 rank4 (0 points). V6 also gave candidate2 rank4 (0 points). If we choose one of them, we can move candidate2 up to rank1 (gain +3 points). That would raise candidate2 from 11 to 14, tying candidate3.
+
+But we must also adjust candidate3 points from that voter. Candidate3 currently has rank1 (3 points) on V5 and V6, giving candidate3 3 points each. If we modify V5's ballot, we may also demote candidate3 (reducing candidate3's points) which might make candidate2 > candidate3.
+
+Thus maybe easiest: modify Voter5 or Voter6 to demote candidate3 and promote candidate2. Let's examine Voter5: currently [c1:2, c2:4, c3:1, c4:3]. Points: c1=2, c2=0, c3=3, c4=1.
+
+We could reassign votes to make candidate2 rank1 (3 points), candidate3 rank4 (0)\. Then we need to assign ranks for candidates 1 and 4 as rank2 and rank3 maybe.
+
+One possible new ranking: candidate2 rank1 (points3), candidate1 rank2 (2), candidate4 rank3 (1), candidate3 rank4 (0). This yields new points: c2 +3 vs +0 originally (+3). c3 -3 points (3->0). c1 currently had 2, new would be 2 (rank2) same as before? Actually originally candidate1 rank2 (2 points). So unchanged for c1. Candidate4 originally rank3 (1 point), new rank3 (1 point) unchanged as well. So total changes: candidate2 +3, candidate3 -3.
+
+Thus candidate2 goes from 11 to 14, candidate3 goes from 14 to 11. Winner becomes candidate2 (14 vs 11). Great.
+
+Check tie: candidate2 14, candidate1 9, candidate4 8, candidate3 11. So candidate2 is winner. That works.
+
+Similarly Voter6 is candidate2 rank4 (0), candidate3 rank1 (3). Could reassign similarly: candidate2 rank1, candidate? We'll see later.
+
+Thus modify either Voter5 or Voter6.
+
+We need to ensure final winner is not candidate3. That's satisfied.
+
+Also we must produce new ballot in format of ranks for each candidate. Must produce list like [rank1 for candidate1, rank2 for candidate2, rank3 for candidate3, rank4 for candidate4] matching new assignment.
+
+Wait original ballot representation given: list of 4 numbers where position i is the rank given to candidate i. So each ballot is a vector of ranks. So we need to produce new ballot for the chosen voter accordingly to reflect our reordering.
+
+We propose reordering for Voter5 (original: [2,4,1,3]). New ranking: candidate2 rank1, candidate1 rank2, candidate4 rank3, candidate3 rank4.
+
+Thus new ballot list would be: candidate1 rank2, candidate2 rank1, candidate3 rank4, candidate4 rank3 => [2,1,4,3].
+
+But check: We need ensure it's a valid permutation of ranks 1-4 with each exactly once: [2,1,4,3] includes ranks 1,2,3,4 each exactly once: yes.
+
+Let's compute new points:
+
+- Candidate1 rank2 => points =2 (same as before 2). Good.
+- Candidate2 rank1 => points =3 (increase from 0 to 3).
+- Candidate3 rank4 => points =0 (decrease from 3 to 0).
+- Candidate4 rank3 => points =1 (same as before 1? originally rank3 gave 1 point, yes same). Good.
+
+Thus new totals:
+
+Original totals: c1=9, c2=11, c3=14, c4=8.
+
+Now apply changes from V5: delta c1 0, delta c2 +3, delta c3 -3, delta c4 0.
+
+New totals: c1 =9, c2 =14, c3 =11, c4 =8.
+
+Winner is candidate2 (14). Since tie? No contest.
+
+Thus fulfilling requirement.
+
+Alternate: we could modify Voter6 similarly: original V6 [3,4,1,2] (c1 rank3, c2 rank4, c3 rank1, c4 rank2). New ranking could be candidate2 rank1, candidate3 rank4, other candidates perhaps maintain rank2 and rank3. E.g., assign candidate1 rank2, candidate4 rank3. So new ballot [2,1,4,3] again? Wait candidate1 to rank2, candidate2 rank1, candidate3 rank4, candidate4 rank3 yields same vector [2,1,4,3]; but need check we didn't assign candidate1 rank2 originally rank3. It's okay. So we could also change Voter6 to [2,1,4,3] if we want. Let's compute V6's original points: c1=1, c2=0, c3=3, c4=2. New points: c1=2, c2=3, c3=0, c4=1. Hmm candidate4 changes from 2 to 1 (lost 1). So delta: c1 +1, c2 +3, c3 -3, c4 -1. Totals: c1 originally 9 -> now 10, c2 11->14, c3 14->11, c4 8->7. Winner still candidate2=14. All good. However, candidate4 loses points but still okay.
+
+But must ensure final winner not candidate3. Yes.
+
+If we choose V5, candidate4 remains unchanged. That's simpler.
+
+Thus answer: Voter: 5
+
+New ballot: [2,1,4,3]
+
+New winner: 2
+
+But double-check: Are there any other constraints? Must change exactly one voter. That is okay. Ensure all other ballots remain same.
+
+Now we need to produce output exactly with three lines:
+
+Voter: <voter number>
+New ballot: <list>
+New winner: <candidate number>
+
+Thus:
+
+Voter: 5
+New ballot: [2, 1, 4, 3]
+New winner: 2
+
+But guidelines require the list in same format as above, i.e., like [2,1,4,3] maybe with spaces? In the problem statement original ballots in lists: e.g., Voter 1: [4, 2, 1, 3] . Note they have spaces after commas. Could follow that style.
+
+Thus output exactly lines as described.
+
+However, need to ensure we haven't inadvertently created a tie with candidate1 also at 14? No, candidate1 stays at 9. So okay.
+
+Check we haven't miscomputed original totals. Let's recompute original totals more systematically to confirm numbers.
+
+Original Borda counts per candidate:
+
+Using definition: For each voter, candidate rank r yields points (m - r) = (4 - r). So rank 1 ->3, rank2 ->2, rank3 ->1, rank4->0.
+
+List each voter:
+
+V1: ranks [4,2,1,3] -> c1 rank 4 => 0, c2 rank2 =>2, c3 rank1=>3, c4 rank3=>1.
+
+V2: [3,2,1,4] -> c1 rank3=>1, c2 rank2=>2, c3 rank1=>3, c4 rank4=>0.
+
+V3: [3,1,2,4] -> c1 rank3=>1, c2 rank1=>3, c3 rank2=>2, c4 rank4=>0.
+
+V4: [3,1,4,2] -> c1 rank3=>1, c2 rank1=>3, c3 rank4=>0, c4 rank2=>2.
+
+V5: [2,4,1,3] -> c1 rank2=>2, c2 rank4=>0, c3 rank1=>3, c4 rank3=>1.
+
+V6: [3,4,1,2] -> c1 rank3=>1, c2 rank4=>0, c3 rank1=>3, c4 rank2=>2.
+
+V7: [1,3,4,2] -> c1 rank1=>3, c2 rank3=>1, c3 rank4=>0, c4 rank2=>2.
+
+Sum per candidate:
+
+c1: 0 +1 +1 +1 +2 +1 +3 = 9. Yes.
+
+c2: 2 +2 +3 +3 +0 +0 +1 = 11. Yes.
+
+c3: 3 +3 +2 +0 +3 +3 +0 = 14. Yes.
+
+c4: 1 +0 +0 +2 +1 +2 +2 = 8.
+
+Thus original winner candidate3 with 14 points.
+
+Now new situation after modifying Voter5 from [2,4,1,3] to [2,1,4,3].
+
+Note that our new ballot [2,1,4,3] corresponds to:
+
+c1 rank2 => points 2 (unchanged)
+c2 rank1 => points 3 (increase)
+c3 rank4 => points 0 (decrease)
+c4 rank3 => points 1 (unchanged)
+
+Thus new totals:
+
+c1: unchanged 9.
+c2: +3 -> 14.
+c3: -3 -> 11.
+c4: unchanged 8.
+
+Thus new winner candidate2 with 14 points.
+
+Thus answer works.
+
+Now double-check tie-breaking: candidate2 is highest, no tie. So winner is candidate2. Produce output accordingly.
+
+Hence final answer.
+
+Potential issues: We must ensure that new ballot is a list formatted precisely as per "the same format as above". Probably "[2, 1, 4, 3]" with spaces after commas. They explicitly say "in the same format as above", which they gave as "[4, 2, 1, 3]" etc. So we should include spaces after commas.
+
+We also must include three lines exactly: "Voter: <voter number>" "New ballot: <the new list>" "New winner: <candidate number>".
+
+Thus output:
+
+Voter: 5
+New ballot: [2, 1, 4, 3]
+New winner: 2
+
+Make sure no extra spaces or lines.
+
+Will produce that.
+
+Will also ensure no code block.
+
+Thus answer ready.

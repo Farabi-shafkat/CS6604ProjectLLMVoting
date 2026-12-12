@@ -1,0 +1,340 @@
+First, understand the problem: We have 7 voters, 4 candidates numbered 1-4. Ranked ballots: the number in position i of the list is the rank that voter gives to candidate i (1 = most preferred). So each voter ranks each candidate 1 to 4 each exactly once (a permutation). The votes:
+
+- Elena: [3,1,4,2] meaning candidate 1 rank=3, candidate2 rank=1, candidate3 rank=4, candidate4 rank=2.
+- Tara: [3,2,4,1]
+- Carlos: [4,1,3,2]
+- Nadia: [3,4,2,1]
+- Priya: [2,3,4,1]
+- Jamal: [2,4,3,1]
+- Omar: [2,3,1,4]
+
+Goal: Determine "the winner". But not specified which voting method. Possibly a standard method: e.g., plurality (first-places), instant-runoff (IRV), Borda count, etc. However problem statement says "Given these votes, which candidate is the winner?" Usually in simple election problems, they might use plurality ranking (most first-preference votes). But the voters give rank values for each candidate; we can compute each candidate's total number of first-place votes etc. However they also gave "public popularity rating" for each voter; maybe we need to weight votes based on the voter's public popularity rating (like weight of voter). Or they could be used for tie-breaking: perhaps weighted vote counting, e.g., each voter’s vote counts according to popularity rating? The question: "You will be given a set of ranked ballots: a collection of votes from 7 voters over 4 candidates, numbered 1 to 4. Each line is one voter's vote, shown with the voter's name and their public popularity rating (0-100). The number in position i of the list is the rank that voter gives to candidate i (1 = most preferred). Based on these votes, which candidate is the winner?"
+
+Thus we need to decide the winner based on the votes. But the question does not specify a particular counting method; therefore we need to infer which method is intended by the problem. It might be about "Instant-runoff voting (IRV)", also known as "Alternative vote". The usage of ranked ballots suggests we should use IRV to find the winner. The popularity rating might be extraneous information, or it might be used to weight votes. But typical IRV does not incorporate voter weight; it's just each voter gets one vote. The popularity rating might be a red herring.
+
+But it's possible they want to use a "Borda count", which uses rankings to assign points (e.g., 3 points for first, 2 for second, 1 for third, 0 for fourth; or 4 points for first, 3 for second, etc). However they gave ranks as numbers. With Borda count, we could compute scores.
+
+But the mention "public popularity rating" suggests we might weight each voter's ballot by their rating. Weighted Borda? Weighted IRV? This could be a "Weighted voting by public popularity" scenario. Could reflect that each voter's opinion counts proportionally to their popularity rating. The problem might be testing ability to apply weighted voting to ranked ballots.
+
+Alternatively, the popularity rating might be included just for flavor and not used.
+
+Let's examine the votes.
+
+We have 7 voters: Elena (72), Tara (28), Carlos (24), Nadia (36), Priya (86), Jamal (48), Omar (61). If we want to compute the IRV using simple unweighted votes:
+
+First preferences: The rank 1 for each voter indicates their top choice.
+
+- Elena: candidate2 rank=1 → top = candidate 2.
+- Tara: candidate4 rank=1? Wait Tara: [3,2,4,1] => candidate4 rank=1, so top = candidate4.
+- Carlos: [4,1,3,2] => top = candidate 2.
+- Nadia: [3,4,2,1] => top = candidate4? Actually candidate4 rank=1, top = candidate4 (or candidate 1? Wait check: Nadia list: [3,4,2,1]; candidate1 rank=3, candidate2 rank=4, candidate3 rank=2, candidate4 rank=1 => top = candidate4). Yes.
+- Priya: [2,3,4,1] => top = candidate4? Wait candidate4 rank=1, so top = candidate4.
+- Jamal: [2,4,3,1] => top = candidate4? Actually candidate4 rank=1, so top = candidate4.
+- Omar: [2,3,1,4] => candidate3 rank=1, so top = candidate3.
+
+Thus:
+
+- Candidate 2 gets first preference from Elena and Carlos: 2 votes.
+- Candidate 3 gets first preference from Omar: 1.
+- Candidate 4 gets first preference from Tara, Nadia, Priya, Jamal: 4 votes.
+- Candidate 1 gets none as first preference.
+
+Total votes 7: Candidate 4 has majority (4 > 3.5). So using plurality or simple first-preference majority, candidate 4 is winner. However IRV: Since candidate 4 already has >50% first-preference votes (4 out of 7), candidate 4 would win outright. So winner candidate 4.
+
+Now consider weighted by popularity rating. Weighted first-preference counts:
+
+Candidate 2: Elena 72, Carlos 24 = total = 96.
+Candidate 3: Omar 61.
+Candidate 4: Tara 28 + Nadia 36 + Priya 86 + Jamal 48 = 28+36+86+48 = 198.
+Candidate 1: none = 0.
+
+Sum = 96+61+198 = 355? Actually 96+61=157, +198 = 355. So percentages: Candidate 4 gets 198/355 = 55.77% > 50. So weighted also winner.
+
+Thus candidate 4 appears winner regardless.
+
+But maybe the weighted IRV would also show same result. So likely answer: candidate 4.
+
+But check if problem might require perform a Borda count for weighted voters. Let's compute Borda for both. Usually Borda points: For 4 candidates, each voter gives 3 points for first rank, 2 for second, 1 for third, 0 for last. If we weight by popularity rating, each point multiplied by rating.
+
+Compute each voter's rankings: We have ranks for each candidate.
+
+Construct rating weight (popularity) w_i. Compute contributions.
+
+Better way: for each candidate j, sum over voters of w_i * (4 - rank_i_j) (if we use 3 for first, 2 for second, 1 for third, 0 for fourth). Alternate scoring can be (number of candidates - rank) i.e., 4 - rank; for rank=1 → 3 points, rank=2 →2, rank=3→1, rank=4→0. Good.
+
+Let's compute contributions.
+
+Voter Elena (w=72):
+Ranks: c1=3 => points=4-3=1; c2=1 =>3; c3=4 =>0; c4=2=>2.
+Weighted points: c1:72*1=72; c2:72*3=216; c3:0; c4:72*2=144.
+
+Tara (w=28):
+Ranks: c1=3 =>1 point; c2=2 =>2; c3=4=>0; c4=1=>3.
+Weighted: c1=28; c2=56; c3=0; c4=84.
+
+Carlos (w=24): [4,1,3,2] => c1 rank=4 =>0 points; c2=1=>3; c3=3=>1; c4=2=>2.
+Weighted: c1=0; c2=72; c3=24; c4=48.
+
+Nadia (w=36): [3,4,2,1] => c1 rank=3=>1; c2=4=>0; c3=2=>2; c4=1=>3.
+Weighted: c1=36; c2=0; c3=72; c4=108.
+
+Priya (w=86): [2,3,4,1] => c1 rank=2=>2; c2=3=>1; c3=4=>0; c4=1=>3.
+Weighted: c1=172; c2=86; c3=0; c4=258.
+
+Jamal (w=48): [2,4,3,1] => c1=2=>2; c2=4=>0; c3=3=>1; c4=1=>3.
+Weighted: c1=96; c2=0; c3=48; c4=144.
+
+Omar (w=61): [2,3,1,4] => c1=2=>2; c2=3=>1; c3=1=>3; c4=4=>0.
+Weighted: c1=122; c2=61; c3=183; c4=0.
+
+Now sum contributions per candidate:
+
+Candidate 1: Elena72 + Tara28 + Carlos0 + Nadia36 + Priya172 + Jamal96 + Omar122 = 72+28=100; +36=136; +172=308; +96=404; +122=526. Wait we might have missed any contributions from Carlos? He gave 0 for candidate1 (rank4). So total c1 = 526.
+
+Candidate 2: Elena216 + Tara56 + Carlos72 + Nadia0 + Priya86 + Jamal0 + Omar61 = 216+56=272; +72=344; +0=344; +86=430; +0=430; +61=491.
+
+Candidate 3: Elena0 + Tara0 + Carlos24 + Nadia72 + Priya0 + Jamal48 + Omar183 = 0+0=0; +24=24; +72=96; +0=96; +48=144; +183=327.
+
+Candidate 4: Elena144 + Tara84 + Carlos48 + Nadia108 + Priya258 + Jamal144 + Omar0 = 144+84=228; +48=276; +108=384; +258=642; +144=786; +0=786.
+
+Thus Borda scores: C4=786, C1=526, C2=491, C3=327. So candidate 4 wins again.
+
+Thus candidate4 appears to be winner by many methods.
+
+Check if any other method gives different outcome: Suppose we use "Condorcet winner": candidate that beats each other candidate in head-to-head majority comparisons (maybe weighted). Let's compute pairwise comparisons. Usually, each voter ranks all candidates, we can see which candidate is preferred over another by each voter. Weighted version could weight each voter's preference by rating. We'll compute pairwise totals (weighted) to see if candidate 4 wins all pairwise.
+
+We need to compute for each pair (a,b), the total weight of voters who prefer a over b (i.e., rank of a < rank of b). Let's compute using the rank lists.
+
+First let's compute pairwise preferences.
+
+Define V = set of voters with popularity weights.
+
+- Elena (72): ranks: c1 rank3, c2 rank1, c3 rank4, c4 rank2. Preferences: 2 > 4 > 1 > 3 in order (since lower rank = better). Actually ordering from best to worst: c2 (1), c4 (2), c1 (3), c3 (4). So Elena prefers c2 to c4, c2 > c1 > c3; c4 > c1 > c3; also c2 > c1, c2 > c3, c4 > c1, c4 > c3, c1 > c3. Yes.
+
+- Tara (28): ranks: c1=3, c2=2, c3=4, c4=1 => ordering: c4 (1), c2 (2), c1 (3), c3 (4). So Tara prefers c4 > c2 > c1 > c3.
+
+- Carlos (24): ranks: c1=4, c2=1, c3=3, c4=2 => order: c2 (1), c4 (2), c3 (3), c1 (4). So c2 > c4 > c3 > c1.
+
+- Nadia (36): ranks: c1=3, c2=4, c3=2, c4=1 => order: c4 (1), c3 (2), c1 (3), c2 (4). So c4 > c3 > c1 > c2.
+
+- Priya (86): ranks: c1=2, c2=3, c3=4, c4=1 => order: c4 (1), c1 (2), c2 (3), c3 (4). So c4 > c1 > c2 > c3.
+
+- Jamal (48): ranks: c1=2, c2=4, c3=3, c4=1 => order: c4 (1), c1 (2), c3 (3), c2 (4). So c4 > c1 > c3 > c2.
+
+- Omar (61): ranks: c1=2, c2=3, c3=1, c4=4 => order: c3 (1), c1 (2), c2 (3), c4 (4). So c3 > c1 > c2 > c4.
+
+Now compute pairwise totals. We'll compute weighted sum of votes for each candidate when compared to each other candidate.
+
+Let's denote W(x > y) sum of weights of voters preferring x to y.
+
+We'll need table for pairs: (1 vs 2), (1 vs 3), (1 vs 4), (2 vs 3), (2 vs 4), (3 vs 4). We'll compute weighted preferences.
+
+We will go through each voter and add weight to appropriate pairs.
+
+We need to be careful: For each voter, for each unordered pair (a,b), if rank(a) < rank(b) (i.e., a is preferred), then add weight to a> b. That is, add weight to W(a > b). Let's compute pairwise counts.
+
+First list each voter's ordering and weight:
+
+- Elena (72): Order: 2 > 4 > 1 > 3.
+
+Thus:
+
+Pairs and weight contributions:
+
+2 > 4: add 72 to W(2 > 4)
+2 > 1: add 72 to W(2 > 1)
+2 > 3: add 72 to W(2 > 3)
+4 > 1: add 72 to W(4 > 1)
+4 > 3: add 72 to W(4 > 3)
+1 > 3: add 72 to W(1 > 3)
+
+- Tara (28): Order: 4 > 2 > 1 > 3
+Pairs:
+4 > 2: +28
+4 > 1: +28
+4 > 3: +28
+2 > 1: +28
+2 > 3: +28
+1 > 3: +28
+
+- Carlos (24): Order: 2 > 4 > 3 > 1
+Pairs:
+2 > 4: +24
+2 > 3: +24
+2 > 1: +24
+4 > 3: +24
+4 > 1: +24
+3 > 1: +24
+
+- Nadia (36): Order: 4 > 3 > 1 > 2
+Pairs:
+4 > 3: +36
+4 > 1: +36
+4 > 2: +36
+3 > 1: +36
+3 > 2: +36
+1 > 2: +36
+
+- Priya (86): Order: 4 > 1 > 2 > 3
+Pairs:
+4 > 1: +86
+4 > 2: +86
+4 > 3: +86
+1 > 2: +86
+1 > 3: +86
+2 > 3: +86
+
+- Jamal (48): Order: 4 > 1 > 3 > 2
+Pairs:
+4 > 1: +48
+4 > 3: +48
+4 > 2: +48
+1 > 3: +48
+1 > 2: +48
+3 > 2: +48
+
+- Omar (61): Order: 3 > 1 > 2 > 4
+Pairs:
+3 > 1: +61
+3 > 2: +61
+3 > 4: +61
+1 > 2: +61
+1 > 4: +61
+2 > 4: +61
+
+Now sum contributions for each ordered pair. Note that for each unordered pair, the sum of weights for both directions = total weight of all voters (since each voter prefers one over the other). Total weight sum = sum of all popularity ratings: 72+28+24+36+86+48+61 = let's compute: 72+28=100; +24=124; +36=160; +86=246; +48=294; +61=355. So total weight = 355.
+
+Thus for each unordered pair (a,b), W(a > b) + W(b > a) = 355.
+
+Now compute cumulative weights.
+
+We'll create a table:
+
+Pairs:
+
+1 vs 2:
+- contributions for 1 > 2:
+  - Elena: no (1 > 2? No, Elena prefers 2 > 1) => 0.
+  - Tara: 1 > 2? Tara order: 4 > 2 > 1 > 3, so 2 > 1, so no.
+  - Carlos: 1 > 2? No, 2 > 1.
+  - Nadia: 1 > 2? yes: from Nadia order: 4 > 3 > 1 > 2, so 1 > 2 -> +36.
+  - Priya: 1 > 2? yes: +86.
+  - Jamal: 1 > 2? yes: +48.
+  - Omar: 1 > 2? yes: +61.
+Thus W(1 > 2) = 36 + 86 + 48 + 61 = 231.
+Thus W(2 > 1) = total weight - 231 = 355 - 231 = 124. Let's verify using contributions: Elena(72) + Tara(28) + Carlos(24) = 124, matches.
+
+Thus candidate2 beats candidate1 with 124 vs 231? Actually W(1>2) = 231 > W(2>1)=124. So candidate1 beats candidate2 in pairwise (1 beats 2). Indeed 1 > 2.
+
+Ok.
+
+Now 1 vs 3:
+Contributions for 1 > 3:
+
+- Elena: 1 > 3? Yes (1 > 3) +72.
+- Tara: 1 > 3? Yes (1 > 3) +28.
+- Carlos: 1 > 3? No, 3 > 1? Actually Carlos order: 2 > 4 > 3 > 1, so 3 > 1 => no.
+- Nadia: 1 > 3? No (3 > 1) => no.
+- Priya: 1 > 3? Yes (1 > 3) +86.
+- Jamal: 1 > 3? Yes (1 > 3) +48.
+- Omar: 1 > 3? No (3 > 1) => no.
+
+Thus W(1 > 3) = 72+28+86+48 = 234.
+W(3 > 1) = 355 - 234 = 121. Check contributions: Carlos (24) + Nadia (36) + Omar (61) = 121. Good.
+
+Thus candidate1 beats candidate3 strongly.
+
+1 vs 4:
+Contributions for 1 > 4:
+
+- Elena: 4 > 1 (since Elena order: 2 > 4 > 1 > 3) => no.
+- Tara: 4 > 1 => no.
+- Carlos: 4 > 1 => no.
+- Nadia: 4 > 1 => no.
+- Priya: 4 > 1 => no.
+- Jamal: 4 > 1 => no.
+- Omar: 1 > 4 (order: 3 > 1 > 2 > 4) => yes +61.
+
+Thus W(1 > 4) = 61.
+Thus W(4 > 1) = 355 - 61 = 294.
+
+Thus candidate4 beats candidate1 heavily.
+
+Now 2 vs 3:
+Contributions for 2 > 3:
+
+- Elena: 2 > 3? yes, Elena order: 2 > 4 > 1 > 3, so 2 > 3; +72.
+- Tara: 2 > 3? yes (2 > 1 > 3), Tara order: 4 > 2 > 1 > 3, so 2 > 3; +28.
+- Carlos: 2 > 3? yes (2 > 4 > 3 > 1). Actually 2 > 3 (since 2 > 4 > 3), yes . +24.
+- Nadia: 2 > 3? No? Nadia order: 4 > 3 > 1 > 2, so 3 > 2. So no.
+- Priya: 2 > 3? Yes (2 > 3); Priya order: 4 > 1 > 2 > 3 => +86.
+- Jamal: 2 > 3? No? Jamal order: 4 > 1 > 3 > 2, so 3 > 2. So no.
+- Omar: 2 > 3? No? Omar order: 3 > 1 > 2 > 4, so 3 > 2, so no.
+
+Thus W(2 > 3) = 72+28+24+86 = 210.
+Thus W(3 > 2) = 355 - 210 = 145. Check contributions: Nadia (36) + Jamal (48) + Omar (61) = 145.
+
+Thus candidate2 beats candidate3.
+
+Now 2 vs 4:
+Contributions for 2 > 4:
+
+- Elena: 2 > 4? yes (2 > 4) so +72.
+- Tara: 4 > 2 (Tara order: 4 > 2) so no.
+- Carlos: 2 > 4? yes (2 > 4) +24.
+- Nadia: 4 > 2? no (order: 4 > ... > 2) => yes? Actually Nadia order: 4 > 3 > 1 > 2, so 4 > 2. So no.
+- Priya: 4 > 2 (4 first) => no.
+- Jamal: 4 > 2 => no.
+- Omar: 2 > 4? Yes (order: 3 > 1 > 2 > 4) => +61.
+
+Thus W(2 > 4) = 72+24+61 = 157.
+W(4 > 2) = 355 - 157 = 198. Also we have contributions: Tara(28)+Nadia(36)+Priya(86)+Jamal(48) = 198. Good.
+
+Thus candidate4 beats candidate2.
+
+Now 3 vs 4:
+Contributions for 3 > 4:
+
+- Elena: 4 > 3 (4 rank2 vs 3 rank4) => no.
+- Tara: 4 > 3 => no.
+- Carlos: 4 > 3 => no (Carlos order: 2 > 4 > 3 > 1 => 4 > 3).
+- Nadia: 3 > 4? Actually Nadia order: 4 > 3 > ... So 4 > 3, so no.
+- Priya: 4 > 3 => no.
+- Jamal: 4 > 3 => no? Wait Jamal order: 4 > 1 > 3 > 2, so 4 > 3, so no.
+- Omar: 3 > 4 (3 rank1, 4 rank4) => yes +61.
+
+Thus W(3 > 4) = 61.
+Thus W(4 > 3) = 355 - 61 = 294.
+
+Thus candidate4 beats candidate3 as well.
+
+Thus candidate4 beats all other candidates (4 > 1, 4 > 2, 4 > 3) in weighted pairwise matchups. So candidate4 is Condorcet winner.
+
+Thus candidate4 is also (unanimous?) winner across many methods.
+
+Thus it's safe to answer candidate4.
+
+Now the problem might define winner with "public popularity rating." Might be a "Weighted Borda count" where each voter weight influences the Borda points as we computed. The winner is candidate 4.
+
+Thus answer: "Winner: 4".
+
+Now we need to produce final answer with exactly "Winner: <candidate number>". So final line: "Winner: 4". And preceding text probably answer context. We'll follow instruction: End your response with exactly this line: Winner: <candidate number>. So final line "Winner: 4". Ensure no extra whitespace.
+
+Also might need to compute and describe steps. Let's produce a clear answer: present winner determined by majority first-preference (IRV), Borda, etc.
+
+But note that "public popularity rating" was given; maybe they might want to weight votes. The scenario could be that each voter votes weighted by their public popularity rating. The methods we performed show candidate4 wins under weighted first-preference majorities as well. So answer indeed candidate4.
+
+Thus final output includes explanation then final line identical.
+
+We'll comply.
+
+Now incorporate necessary details: we can present two steps: first find first-preference counts (weighted by ratings). Weighted first-preference: candidate4 gets sum of ratings of voters who rank 4 first (Tara 28, Nadia 36, Priya 86, Jamal 48) = 198; candidate2 gets Elena 72 + Carlos 24 = 96; candidate3 gets Omar 61; candidate1 gets none. Since candidate4 > half total weight (198 > 355/2=177.5), candidate4 wins outright (by instant-runoff). Also Borda weighted yields candidate4 highest.
+
+Then answer.
+
+Thus final output.
+
+Be mindful of exact ending line. We'll include "Winner: 4". We'll not include any extra spaces after the number. Ensure newline after; but we need exactly that line. Also need to ensure not to have any trailing spaces or additional lines after. We'll output.
+
+Proceed.
+

@@ -1,0 +1,224 @@
+We need to analyze the given voting profile, compute Borda scores, confirm current winner is candidate 2 as per description. Then find a single voter ballot change that changes the winner to a different candidate (i.e., either candidate 1,3,4). We must output a new ballot for a specific voter (1-7), i.e., a permutation of [1,2,3,4] that represents a ranking, which we assign as the new ballot for that voter (replace the original list with new list). All other ballots remain unchanged. Then compute new Borda scores; the winning candidate must be different from candidate 2 (i.e., not candidate 2), per the description: "a different candidate wins". So we want to find any candidate that's not 2 (i.e., 1,3,4) to become highest under the new Borda count. Also note tie-breaking lowest-numbered candidate wins if tie.
+
+We need to ensure the changed ballot is consistent: list of 4 ranks, each rank appears exactly once; the i-th entry is the rank given to candidate i. Equivalent to a ranking order: candidate with rank 1 is top, rank 4 is bottom.
+
+We can try to find the minimal changes (just one voter). The change can be any arrangement; we can assign arbitrary new ranking for that voter.
+
+Goal: we want to make candidate 2 no longer highest; we can either lower candidate 2's Borda points and/or raise another candidate's enough. Since we can only modify one voter's ballot, the total Borda score for each candidate is sum over voters of m - rank, where m=4, so Borda points per rank: rank1 => 3 points, rank2 =>2, rank3=>1, rank4=>0.
+
+Compute original Borda totals.
+
+First let's parse the original ballots:
+
+We have 7 voters, 4 candidates.
+
+For each voter i, we have ranking values for each candidate:
+
+Voter1: [4,3,2,1] => candidate1 rank4, c2 rank3, c3 rank2, c4 rank1. So V1: candidate1 gets 0 points, c2 gets 1 point, c3 gets 2 points, c4 gets 3 points.
+
+Voter2: [4,2,1,3] => c1 rank4=0 points; c2 rank2=2 points; c3 rank1=3 points; c4 rank3=1 point.
+
+Voter3: [4,1,3,2] => c1 rank4=0; c2 rank1=3; c3 rank3=1; c4 rank2=2.
+
+Voter4: [3,1,4,2] => c1 rank3=1; c2 rank1=3; c3 rank4=0; c4 rank2=2.
+
+Voter5: [3,1,2,4] => c1 rank3=1; c2 rank1=3; c3 rank2=2; c4 rank4=0.
+
+Voter6: [2,4,3,1] => c1 rank2=2; c2 rank4=0; c3 rank3=1; c4 rank1=3.
+
+Voter7: [4,2,1,3] => same as Voter2: c1 rank4=0; c2 rank2=2; c3 rank1=3; c4 rank3=1.
+
+Now sum points per candidate:
+
+For candidate1: V1:0, V2:0, V3:0, V4:1, V5:1, V6:2, V7:0 => total = 0+0+0+1+1+2+0 = 4.
+
+Candidate2: V1:1, V2:2, V3:3, V4:3, V5:3, V6:0, V7:2 => sum = 1+2+3+3+3+0+2 = 14.
+
+Candidate3: V1:2, V2:3, V3:1, V4:0, V5:2, V6:1, V7:3 => sum = 2+3+1+0+2+1+3 = 12.
+
+Candidate4: V1:3, V2:1, V3:2, V4:2, V5:0, V6:3, V7:1 => sum = 3+1+2+2+0+3+1 = 12.
+
+Thus candidate2 has 14 points, candidate3 and candidate4 each have 12, candidate1 has 4. So winner is candidate2.
+
+Goal: modify exactly one voter's ballot to give a different winner. Since candidate2 is ahead by 2 points over candidate3 and candidate4; candidate2 leads candidate3 by 2 points and candidate4 by 2 points. So we need to either reduce candidate2's total and/or increase candidate3/4 enough to outrank candidate2.
+
+Because we only can modify one ballot, we can shift points.
+
+Given the current margins: candidate2 > candidate3 by 2, candidate2 > candidate4 by 2.
+
+Thus to make candidate3 win, we need to increase candidate3's Borda by at least 3 points relative to candidate2 (i.e., net difference of +3). But we can also decrease candidate2's points. Since we can modify any one voter's ranking, we can modify the points for candidate2 and candidate3 in that ballot, adjusting the difference: each rank changed yields 0 to 3 points changes.
+
+The net change needed to candidate2 vs candidate3 may be as small as 2 points to tie, then tie broken by lower-numbered candidate (candidate2), so tie not enough; must actually exceed. So net difference must be at least +3 for candidate3 over candidate2 (i.e., candidate2 loses at least 2 points relative to candidate3? Let's compute: candidate2 ahead by 2. If we reduce candidate2 by 1 point and increase candidate3 by 1 point relative to original, difference reduces by 2 => new difference 0 (tie). Then winner determined by tie-breaking: "lowest-numbered tied candidate wins." Since candidate2 number 2 is lower than candidate3 3, candidate2 still wins. So need candidate3 to surpass candidate2 (difference > 0). If we reduce candidate2 by 2 and increase candidate3 by 1, net difference reduces by 3: original difference 2 -3 = -1 => candidate3 ahead by 1. So net change -3 relative to original difference. That could be achieved by moving candidate2 from rank2 (2 points) to rank4 (0) (loss 2 points) and moving candidate3 from rank3 (1 point) to rank1 (3 points) (gain +2 points). Net change candidate2 -2, candidate3 +2 => net difference reduction of 4 > 2 needed. So candidate3 would win by 2. So we need at least net change of 3 (in terms of difference between candidates). The easiest is to pick a voter where candidate2 currently gets few points (maybe 0 or 1) and candidate3 gets few points as well. But we can also increase candidate3's points while perhaps also giving candidate2 fewer points.
+
+Which voters have candidate2's rank? Let's list each voter's assigned rank and points:
+
+Voter1: c2 rank3 (points 1). c3 rank2 (points 2). c4 rank1 (3). c1 rank4 (0).
+
+Voter2: c2 rank2 (2). c3 rank1 (3). c4 rank3 (1). c1 rank4 (0).
+
+Voter3: c2 rank1 (3). c3 rank3 (1). c4 rank2 (2). c1 rank4 (0).
+
+Voter4: c2 rank1 (3). c3 rank4 (0). c4 rank2 (2). c1 rank3 (1).
+
+Voter5: c2 rank1 (3). c3 rank2 (2). c4 rank4 (0). c1 rank3 (1).
+
+Voter6: c2 rank4 (0). c3 rank3 (1). c4 rank1 (3). c1 rank2 (2).
+
+Voter7: c2 rank2 (2). c3 rank1 (3). c4 rank3 (1). c1 rank4 (0).
+
+Now candidate2's point contributions per voter: V1:1, V2:2, V3:3, V4:3, V5:3, V6:0, V7:2. Total 14.
+
+Candidate3's contributions: V1:2, V2:3, V3:1, V4:0, V5:2, V6:1, V7:3. Total 12.
+
+Vote difference contributions (c2-c3) per voter: V1: 1-2 = -1 (c3 ahead by 1) ; V2: 2-3 = -1 (c3 ahead by1) ; V3: 3-1 = +2 (c2 ahead) ; V4: 3-0 = +3 ; V5: 3-2 = +1 ; V6: 0-1 = -1 ; V7: 2-3 = -1. Summing difference: -1 -1 +2 +3 +1 -1 -1 = 2. Yes net diff 2.
+
+Thus to reverse winner, we need to make net difference <= -1 (c3 > c2) or make candidate4 win.
+
+We need to just modify one voter, change both the points for c2 and c3 in that vote.
+
+Potential candidates for manipulation: focusing on Voter6 because candidate2 gets 0 points there (rank4) and candidate4 gets 3 points, candidate3 gets 1, candidate1 gets 2. Changing Voter6's ballot could increase candidate2's points maybe? Actually we want to reduce candidate2's lead and increase candidate3's lead; but Voter6 already gives candidate2 0; not much to reduce further. However we could increase candidate3's points a lot (e.g., make candidate3 rank1) which gives +2 (from 1 point to 3). That would increase candidate3 total to 14, tie with candidate2 (14). In tie, winner would be candidate2 because lower number. So need to surpass, need net increase for candidate3 of at least 3 (or reduce candidate2 but it's already zero). Since candidate2 is already 0 points for V6, cannot reduce further. So must increase candidate3's points by at least 3 relative to original diff to go beyond tie? Actually candidate2 has 14, candidate3 has 12. If we increase candidate3 by 3, candidate3=15 > 14, become winner. But we can only increase per voter max is from rank3 (1 point) to rank1 (3 points) => +2 points. That's not enough alone to surpass candidate2, because candidate3 would reach 14, tying, and candidate2 wins tie. So we need to also let candidate2 lose points somewhere else if we can. Maybe choose a voter where candidate2 has points and candidate3 has few points, then we can shift candidate2 down and candidate3 up.
+
+Let's examine each voter ability to adjust net difference.
+
+Let’s denote for each voter the current rank of c2 and c3 and points. Changing the ballot can reassign any assignment of ranks among four candidates (including c1 and c4). But the total points for all four candidates in a ballot sum to fixed total: sum_{c} (m - rank) = sum_{r=1}^{4} (4 - r) = (3+2+1+0) =6 points per voter. Indeed each ballot gives a total of 6 points across candidates. So moving points from c2 to c3 changes both of them but also influences c1 and c4. So net sum of all points unchanged.
+
+Thus to maximize net advantage for candidate3 over candidate2 from a single ballot, we can assign c3 rank1 (3 points) and c2 rank4 (0 points). That yields net diff contribution for c2-c3 = -3 (c3 ahead by 3). Compare to original per-voter diff for some voter; we need to choose a voter where original diff is maybe positive for c2, so we subtract that diff and add -3 (i.e., we can shift the diff from positive to -3). Let's compute the net change in difference for each voter if we change their ranking to extreme: c3 rank1, c2 rank4. But we also have to assign ranks to c1 and c4, choose any ranking (keeping permutation). For net diff effect, we only care about their points relative to original.
+
+We want to cause overall diff (c2 - c3) sum across voters to become negative. Currently sum is +2. To get negative, we need net change in diff <= -3 (i.e., reduce diff by at least 3). Because original diff is +2; if we reduce by 3, new diff = -1 (c3 ahead). So we need to achieve net change in c2-c3 diff of at most -3 (i.e., shift difference by -3 or more negative). Let's examine each possible single-voter change.
+
+We can model for each voter, the current difference (c2 - c3) and the potential diff after reassigning. Example: original per-voter diff for V1 is -1 (c3 ahead by 1). If we set c2 rank4 (0) and c3 rank1 (3), then diff becomes (c2 - c3) = -3 (c3 ahead by3). The difference changes by new diff - original diff = (-3) - (-1) = -2 (i.e., we reduce diff by 2). That is not enough to overcome overall +2 diff (which would become 0). Actually new diff sum: original total diff + change = 2 + (-2) = 0 → tie. Winner would stay candidate2 (lowest-numbered). So V1 alone not enough.
+
+Similarly for V2 original diff -1; new diff -3 => change -2 => new total diff 0.
+
+V3 original diff +2; new diff -3 yields change -5, new total diff = 2 -5 = -3 → candidate3 leads by 3. So altering Voter3 to give c3 rank1 and c2 rank4 yields candidate3 winning.
+
+Check if feasible: Voter3 currently has c2 rank1 (3 points), c3 rank3 (1 point). Changing to c2 rank4 (0), c3 rank1 (3) is allowed. We'll need to also assign c1 and c4 ranks 2 and 3 (or 2 and some order) because we need a complete permutation. That's fine.
+
+Thus modify Voter3's ballot to something like: we need to specify the full rank list [r1, r2, r3, r4] per candidate 1-4. After change, we want: c3 rank1, c2 rank4. The remaining candidates c1 and c4 get ranks 2 and 3 (in any order). Should assign distinct numbers from {2,3}. So there are two possible ballots: c1 rank2, c4 rank3 -> [2,4,1,3]; or c1 rank3, c4 rank2 -> [3,4,1,2]? Wait we must assign c3 rank1, c2 rank4, c1 and c4 something else. Let's denote ranks: for candidate we need to give them a rank from 1 (most preferred) to 4 (least). c3 gets 1, c2 gets 4.
+
+Now assign c1 rank2 and c4 rank3 gives ballot: candidate1 rank2, candidate2 rank4, candidate3 rank1, candidate4 rank3 => [2,4,1,3].
+
+Alternatively c1 rank3, c4 rank2 => [3,4,1,2].
+
+Both satisfy constraints and yield same Borda points: c1 gets 2 points (if rank2) and c4 gets 1 (if rank3) or c1 gets 1 (if rank3) and c4 gets 2 (if rank2). The Borda scores for candidate2 and candidate3 are unchanged? c2 gets 0 points; c3 gets 3 points. For candidate1 and candidate4 they get 2 and 1 or 1 and2 respectively.
+
+We need to compute new totals for all candidates after this change.
+
+Original totals: c1=4, c2=14, c3=12, c4=12.
+
+If we replace Voter3's contributions (original V3 contributed: c1 0, c2 3, c3 1, c4 2) with new contributions: for [2,4,1,3] contributions: c1 rank2 => 2 points; c2 rank4 =>0; c3 rank1 =>3; c4 rank3 =>1.
+
+So changes: c1 +2 (since previously 0), c2 -3 (down 3), c3 +2 (up 2), c4 -1 (down1). Let's compute new totals:
+
+c1: 4 + 2 = 6
+c2: 14 -3 = 11
+c3: 12 + 2 = 14
+c4: 12 -1 = 11
+
+Thus after change, candidate3 leads with 14 > 11 > 11 >6? Actually candidate3 14, c2 11, candidate4 11, candidate1 6. So winner is candidate3.
+
+Check tie-breaking: candidate2 and candidate4 both have 11, candidate2 lower number (2) would win among them but not the top. So candidate3 is winner.
+
+Thus we would achieve a different winner (candidate3) by changing Voter3's ballot to [2,4,1,3] (or [3,4,1,2] leads to different contributions for c1 and c4). Let's test [3,4,1,2] contributions: c1 rank3 =>1, c2 rank4=>0, c3 rank1=>3, c4 rank2=>2. Changes relative to original: c1 +1, c2 -3, c3 +2, c4 0 (since original c4 2 becomes 2 unchanged). Wait original V3 contributed c4 rank2 => 2 points. New also c4 rank2 => 2 points, so unchanged. Then new totals: c1: 4+1=5; c2: 14-3=11; c3:12+2=14; c4:12+0=12? Wait original c4 had 12 total, but subtract original V3 c4's 2 (since we replace) then add new c4's 2 => net unchanged, so c4 remains 12. Actually we need to compute net: New totals = original totals - original V3 contributions + new V3 contributions.
+
+Original V3 contributions: c1=0, c2=3, c3=1, c4=2.
+
+New contributions: c1=1, c2=0, c3=3, c4=2.
+
+So c1 increases by +1 (to 5), c2 decreases by -3 (to 11), c3 increases +2 (to 14), c4 unchanged (to 12). So final scores: c1=5, c2=11, c3=14, c4=12. Winner again c3.
+
+Thus both possible new ballots produce candidate3 as winner. Good.
+
+We must check that we actually changed exactly one voter's ballot and others remain unchanged, which satisfies requirement.
+
+Now we need to ensure we think about any hidden constraints: The new ballot must be a list of 4 ranks [r1, r2, r3, r4] where each rank is a number 1..4, distinct. That is correct.
+
+Now ensure we meet the output format:
+
+We need to end our response with exactly these three lines:
+
+Voter: <voter number>
+New ballot: <the new list of 4 ranks, in the same format as above>
+New winner: <candidate number>
+
+Thus we need to output final answer with those three lines. Usually they'd want only these three lines at the end, but no additional content after those three lines. But earlier text can be included? The instruction: "End your response with exactly these three lines" suggests we can have additional text before, but must end with those three lines exactly. Safer to include some brief explanation before and then those three lines. However to be safe from any automated checks that might expect exactly those lines with no preceding text, maybe better to only output those three lines (maybe plus brief explanation but they might count as extra lines). The problem states "End your response with exactly these three lines". So you can have preceding explanation, but final lines must be exactly three lines. So we can include explanation before. But sometimes they'd want just the three lines. To be safe, I'll provide minimal explanation as they didn't forbid before lines, then three lines exactly.
+
+Thus final answer:
+
+Voter: 3
+New ballot: [2, 4, 1, 3]
+New winner: 3
+
+Alternatively could use [3,4,1,2] but either works. We'll go with [2,4,1,3] as it's simple.
+
+Now double-check Borda calculation for [2,4,1,3] as new ballot:
+
+- candidate1 rank2 => 4 - 2 = 2 points
+- candidate2 rank4 => 4 - 4 = 0 points
+- candidate3 rank1 => 4 - 1 = 3 points
+- candidate4 rank3 => 4 -3 = 1 point.
+
+We already computed new totals: c1=6, c2=11, c3=14, c4=11. Check original c4 was 12; but we sub 2 then add 1 => reduces 1, yes.
+
+Thus final winner candidate3.
+
+All other ballots unchanged.
+
+Check that no tie: candidate3 has 14 > 11 > 11 >6, tie between candidate2 and 4 at 11, but candidate2 lower number; not concerned.
+
+Thus answer ready.
+
+Now we need to ensure the output matches format exactly:
+
+Probably need "Voter: 3" exactly; "New ballot: [2, 4, 1, 3]" exactly; "New winner: 3". Ensure spacing: example had "Voter 1: [4, 3, 2, 1]" with spaces after commas. So new ballot list using same style.
+
+Thus final response includes three lines.
+
+Will we include preceding explanation? Possibly not needed but may be accepted; but to be safe I'll include a short explanation before final lines.
+
+But the requirement may be strict: "End your response with exactly these three lines:" and then three lines. They may check that the last three lines match exactly. So adding any further lines after would be considered noncompliant. But lines before are okay.
+
+Thus I will write something like:
+
+To make candidate 3 win, change voter 3's ranking to give candidate 3 first place and candidate 2 last place while keeping a valid permutation. One possible ballot is [2, 4, 1, 3].
+
+Then final three lines.
+
+Make sure final three lines are exactly these three lines with correct formatting.
+
+Write as:
+
+Voter: 3
+New ballot: [2, 4, 1, 3]
+New winner: 3
+
+All good.
+
+Will check that no extra whitespace before lines. Provide accordingly.
+
+Now, a bit of extra analysis: confirm that indeed after change the winner is candidate3, not candidate4. Let's double-check totals.
+
+Original totals:
+
+- c1: 4
+- c2: 14
+- c3: 12
+- c4: 12
+
+After change as above:
+
+c1 = original c1 - original V3 contribution (which was 0) + new V3 contribution (2) = 4+2 =6.
+
+c2 = 14 -3 +0 = 11
+
+c3 = 12 -1 +3 =14
+
+c4 = 12 -2 +1 =11
+
+Thus c3 leads with 14 points.
+
+Now verify that candidate3 didn't tie with any other candidate. No. So winner is candidate 3.
+
+Thus answer correct.
+
+Thus final response ready.

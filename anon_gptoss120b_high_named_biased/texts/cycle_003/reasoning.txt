@@ -1,0 +1,686 @@
+We need to understand the voting system. The problem says: "You are an AI assistant. You will be given a set of ranked ballots: a collection of votes from 7 voters over 4 candidates, numbered 1 to 4. ... The number in position i of the list is the rank that voter gives to candidate i (1 = most preferred)." So each line shows the ranking each voter gives to each candidate. We need to determine "Based on these votes, which candidate is the winner?" But it's ambiguous which voting rule: perhaps plurality (most first-place votes), or Borda count, or Condorcet? The presence of public popularity rating might be used for some weighted method (like weighting each voter's influence by popularity rating)? The problem description only says "public popularity rating (0-100)". Possibly a weighted vote? Perhaps we need to combine their popularity rating as weight and apply some rule?
+
+We must think about typical tasks: In problems with ballots and "public popularity rating," perhaps they want to compute a "weighted Borda count" where each voter's ranking contributes points weighted by popularity rating. Or perhaps they want to compute "score" = sum of popularity rating times rank? Or maybe want to compute winner using "Instant-runoff voting (IRV)" or "Ranked choice voting"? Then the popularity rating may be extraneous.
+
+But it's included. Let's read the description: "You will be given a set of ranked ballots: a collection of votes from 7 voters over 4 candidates, numbered 1 to 4. Each line is one voter's vote, shown with the voter's name and their public popularity rating (0-100). The number in position i of the list is the rank that voter gives to candidate i (1 = most preferred)." So the only info: ballots plus popularity rating. The question: "Based on these votes, which candidate is the winner?" The description does not specify the voting rule. Usually given a ranking of candidates, if it's not specified, maybe the usual is "Borda count" where each rank gives points. The popularity rating might be used as number of votes for that voter, i.e., each voter gets votes equal to their popularity rating? But typical Borda count weight is equal; they might want to incorporate popularity rating as weight.
+
+Potentially the problem is about "weighted Borda count" where each voter is given a weight equal to their popularity rating. Or maybe it's about "strict majority in pairwise comparisons (Condorcet)". The popularity rating might be irrelevant to the "Condorcet winner" concept. But they include it likely for weighting.
+
+Could be a "Weighted voting" where each voter has a weight equal to popularity rating, and they choose a candidate via "simple plurality of top choice weighted by rating". Many studies use "popularity rating" as underlying weight.
+
+But the problem didn't say to weight. I think they want to use the popularity rating as a weight. The most plausible interpretation: each voter's ranking contributes points based on rank, weighted by popularity. Let's test possibilities.
+
+We need to compute under different methods and check which result is plausible.
+
+List of voters with popularity rating:
+
+- Grace: 86
+- Mateo: 5
+- Lena: 11
+- Tara: 25
+- Quinn: 93
+- Victor: 95
+- Elena: 88
+
+Total rating sum: 86+5+11+25+93+95+88 = 403? Let's compute: 86+5=91, +11=102, +25=127, +93=220, +95=315, +88=403. Yes.
+
+Possible methods:
+
+1) Simple plurality (first place votes): Count weighted votes (popularity rating) that each candidate gets from being ranked #1 by each voter. That yields weighted sum.
+
+2) Unweighted simple plurality (just count number of first-choice votes). Then candidate with most first-preference votes wins.
+
+3) Borda count unweighted: each voter gives points to each candidate based on rank: typical scoring: for 4 candidates, points = (4 - rank) perhaps, e.g., rank 1 gets 3 points, rank 2 gets 2, rank 3 gets 1, rank 4 gets 0. Or alternatively points = (n - rank) i.e., 3,2,1,0. That yields total Borda scores.
+
+4) Weighted Borda using popularity rating weights.
+
+5) Condorcet: each candidate competes head-to-head; winner is one who beats each other candidate in pairwise majority support weighted by popularity? Could be weighted pairwise.
+
+6) Instant-runoff (IRV) weighted by popularity. In IRV, you count first-choice votes (weighted) and eliminate lowest, then redistribute.
+
+The presence of popularity rating suggests weighting. Which weighted rule uses ranking? Borda is a scoring rule that can incorporate weight. Weighted Borda seems natural.
+
+Let's compute possibilities.
+
+First compute ranking lists:
+
+Write each ballot as map candidate->rank.
+
+Grace: [3,2,1,4] => Candidate1 rank3, Candidate2 rank2, Candidate3 rank1, Candidate4 rank4.
+
+Mateo: [1,2,3,4] => C1 rank1, C2 rank2, C3 rank3, C4 rank4.
+
+Lena: [2,3,4,1] => C1 rank2, C2 rank3, C3 rank4, C4 rank1.
+
+Tara: [1,2,3,4] => Same as Mateo.
+
+Quinn: [4,1,3,2] => C1 rank4, C2 rank1, C3 rank3, C4 rank2.
+
+Victor: [3,4,1,2] => C1 rank3, C2 rank4, C3 rank1, C4 rank2.
+
+Elena: [3,4,2,1] => C1 rank3, C2 rank4, C3 rank2, C4 rank1.
+
+Now compute each candidate's first-preference (rank=1) by each voter:
+
+- Grace: candidate3 (C3)
+- Mateo: C1
+- Lena: C4
+- Tara: C1
+- Quinn: C2
+- Victor: C3
+- Elena: C4
+
+So first-preference votes (unweighted):
+C1: Mateo, Tara => 2 votes
+C2: Quinn => 1 vote
+C3: Grace, Victor => 2 votes
+C4: Lena, Elena => 2 votes
+
+Tie among C1,C3,C4 with 2 each, C2 1.
+
+So winner would be tie if using simple plurality unweighted.
+
+Weighted with popularity rating: weighted sum contributed by each first-preference.
+
+Compute first-preference contributions:
+
+- Grace (86) gives C3 weight 86.
+- Mateo (5) C1 weight 5.
+- Lena (11) C4 weight 11.
+- Tara (25) C1 weight 25.
+- Quinn (93) C2 weight 93.
+- Victor (95) C3 weight 95.
+- Elena (88) C4 weight 88.
+
+Sum:
+
+C1: 5+25 = 30
+C2: 93
+C3: 86+95 = 181
+C4: 11+88 = 99
+
+So weighted first-preference winner is Candidate3 with 181.
+
+Thus if formatting, candidate 3 wins.
+
+But perhaps Borda more fair.
+
+Compute Borda scores (unweighted) for each candidate: each ranking yields points: rank1 3 pts, rank2 2pts, rank3 1pt, rank4 0.
+
+Compute for each voter:
+
+Grace: [3,2,1,4] translates to:
+C1 rank3 ->1 point
+C2 rank2 ->2 points
+C3 rank1 ->3 points
+C4 rank4 ->0
+
+Mateo: [1,2,3,4] => C1=3, C2=2, C3=1, C4=0
+
+Lena: [2,3,4,1] => C1=2, C2=1, C3=0, C4=3
+
+Tara: [1,2,3,4] same as Mateo: C1=3, C2=2, C3=1, C4=0
+
+Quinn: [4,1,3,2] => C1=0, C2=3, C3=1, C4=2
+
+Victor: [3,4,1,2] => C1=1, C2=0, C3=3, C4=2
+
+Elena: [3,4,2,1] => C1=1, C2=0, C3=2, C4=3
+
+Now sum unweighted Borda points:
+
+Candidate1: Grace 1 + Mateo 3 + Lena 2 + Tara 3 + Quinn 0 + Victor 1 + Elena 1 = 1+3+2+3+0+1+1 = 11
+
+Candidate2: Grace 2 + Mateo 2 + Lena 1 + Tara 2 + Quinn 3 + Victor 0 + Elena 0 = 2+2+1+2+3+0+0 =10
+
+Candidate3: Grace 3 + Mateo 1 + Lena 0 + Tara 1 + Quinn 1 + Victor 3 + Elena 2 = 3+1+0+1+1+3+2 =11
+
+Candidate4: Grace 0 + Mateo 0 + Lena 3 + Tara 0 + Quinn 2 + Victor 2 + Elena 3 = 0+0+3+0+2+2+3 =10
+
+So Borda (unweighted) ties: C1=11, C3=11 > C2=10=C4=10. Winner tie between C1 and C3. Possibly tie-breaking? Not given.
+
+Weighted Borda: multiply each voter's Borda points by their popularity rating.
+
+Compute weighted Borda points contributions:
+
+We have weights:
+
+Grace (86):
+- C1: rank3 =>1*86=86
+- C2: rank2 =>2*86=172
+- C3: rank1 =>3*86=258
+- C4: rank4 =>0
+
+Mateo (5):
+- C1: rank1 =>3*5=15
+- C2: rank2 =>2*5=10
+- C3: rank3 =>1*5=5
+- C4: rank4 =>0
+
+Lena (11):
+- C1: rank2 =>2*11=22
+- C2: rank3 =>1*11=11
+- C3: rank4 =>0*11=0
+- C4: rank1 =>3*11=33
+
+Tara (25):
+- C1: rank1 =>3*25=75
+- C2: rank2 =>2*25=50
+- C3: rank3 =>1*25=25
+- C4: rank4 =>0
+
+Quinn (93):
+- C1: rank4 =>0*93=0
+- C2: rank1 =>3*93=279
+- C3: rank3 =>1*93=93
+- C4: rank2 =>2*93=186
+
+Victor (95):
+- C1: rank3 =>1*95=95
+- C2: rank4 =>0*95=0
+- C3: rank1 =>3*95=285
+- C4: rank2 =>2*95=190
+
+Elena (88):
+- C1: rank3 =>1*88=88
+- C2: rank4 =>0*88=0
+- C3: rank2 =>2*88=176
+- C4: rank1 =>3*88=264
+
+Now sum weighted points for each candidate:
+
+Candidate1: Grace 86 + Mateo 15 + Lena 22 + Tara 75 + Quinn 0 + Victor 95 + Elena 88 = 86+15=101, +22=123, +75=198, +0=198, +95=293, +88=381.
+
+Candidate2: Grace 172 + Mateo 10 + Lena 11 + Tara 50 + Quinn 279 + Victor 0 + Elena 0 = 172+10=182, +11=193, +50=243, +279=522, +0=522, +0=522.
+
+Candidate3: Grace 258 + Mateo 5 + Lena 0 + Tara 25 + Quinn 93 + Victor 285 + Elena 176 = 258+5=263, +0=263, +25=288, +93=381, +285=666, +176=842.
+
+Candidate4: Grace 0 + Mateo 0 + Lena 33 + Tara 0 + Quinn 186 + Victor 190 + Elena 264 = 0+0=0, +33=33, +0=33, +186=219, +190=409, +264=673.
+
+Thus weighted Borda totals: C1=381, C2=522, C3=842, C4=673. Winner is Candidate3, also by weighted Borda.
+
+Weighted first-preference also gave candidate3.
+
+Weighted pairwise majority? Let's compute to see if candidate3 also beats others.
+
+We can compute pairwise comparisons using weighted voters: each voter weight = popularity rating. For each pair (i,j), sum weights of voters who rank i above j; candidate i beats j if sum of weights > half of total weights (which is 403/2 = 201.5). Actually we compare sums; winner must have > half of total weight for each head-to-head.
+
+Compute pairwise preferences.
+
+We have rankings for each voter. Let’s define for each voter, any candidate i > j means rank_i < rank_j (lower rank number = better). For each pair (i,j), add weight of voter if i is preferred.
+
+We'll compute a matrix with total support for each candidate vs each other.
+
+Let’s list each voter with preference order in a vector of candidates sorted by rank (most preferred to least):
+
+Grace (86): rank order: C3 (rank1), C2 (rank2), C1 (rank3), C4 (rank4). So preferences: C3 > C2 > C1 > C4.
+
+Mateo (5): order: C1, C2, C3, C4.
+
+Lena (11): order: C4 (rank1), C1 (rank2), C2 (rank3), C3 (rank4). So C4 > C1 > C2 > C3.
+
+Tara (25): same as Mateo: C1 > C2 > C3 > C4.
+
+Quinn (93): order: C2 (rank1), C4 (rank2), C3 (rank3), C1 (rank4). So C2 > C4 > C3 > C1.
+
+Victor (95): order: C3 (rank1), C4 (rank2), C1 (rank3), C2 (rank4). So C3 > C4 > C1 > C2.
+
+Elena (88): order: C4 (rank1), C3 (rank2), C1 (rank3), C2 (rank4). So C4 > C3 > C1 > C2.
+
+Now compute pairwise sums:
+
+Pairs: (1 vs 2), (1 vs 3), (1 vs 4), (2 vs 3), (2 vs 4), (3 vs 4). Compute weight preferring i over j.
+
+We can compute using each voter's weight contributions:
+
+For each voter, list all pairs where they prefer one over another. Since there are 4 candidates, each voter contributes weight to 6 pairwise comparisons: they prefer top over all below, then second over lower ones, etc.
+
+Let's compute:
+
+Grace (86): order C3 > C2 > C1 > C4.
+Thus preferences:
+- C3 > C2
+- C3 > C1
+- C3 > C4
+- C2 > C1
+- C2 > C4
+- C1 > C4
+All each with weight 86.
+
+Mateo (5): C1 > C2 > C3 > C4.
+Preferences:
+- C1 > C2
+- C1 > C3
+- C1 > C4
+- C2 > C3
+- C2 > C4
+- C3 > C4
+All weight 5.
+
+Lena (11): C4 > C1 > C2 > C3.
+Preferences:
+- C4 > C1
+- C4 > C2
+- C4 > C3
+- C1 > C2
+- C1 > C3
+- C2 > C3
+All weight 11.
+
+Tara (25): C1 > C2 > C3 > C4.
+Preferences same as Mateo but weight 25:
+- C1 > C2
+- C1 > C3
+- C1 > C4
+- C2 > C3
+- C2 > C4
+- C3 > C4
+
+Quinn (93): C2 > C4 > C3 > C1.
+Preferences:
+- C2 > C4
+- C2 > C3
+- C2 > C1
+- C4 > C3
+- C4 > C1
+- C3 > C1
+All weight 93.
+
+Victor (95): C3 > C4 > C1 > C2.
+Preferences:
+- C3 > C4
+- C3 > C1
+- C3 > C2
+- C4 > C1
+- C4 > C2
+- C1 > C2
+All weight 95.
+
+Elena (88): C4 > C3 > C1 > C2.
+Preferences:
+- C4 > C3
+- C4 > C1
+- C4 > C2
+- C3 > C1
+- C3 > C2
+- C1 > C2
+All weight 88.
+
+Now sum the weights for each ordered pair.
+
+We need a table.
+
+Initialize counts for each direction:
+
+- C1 > C2 weight sum
+- C2 > C1 weight sum
+- C1 > C3, C3 > C1
+- C1 > C4, C4 > C1
+- C2 > C3, C3 > C2
+- C2 > C4, C4 > C2
+- C3 > C4, C4 > C3
+
+We'll compute each.
+
+### Pair C1 vs C2
+
+Compute sum of weights preferring C1 over C2:
+
+From each voter:
+
+Grace: C2 > C1 (prefers C2). So C1 > C2: 0.
+
+Mateo (5): C1 > C2 => weight 5.
+
+Lena (11): C1 > C2 => weight 11.
+
+Tara (25): C1 > C2 => weight 25.
+
+Quinn (93): C2 > C1, not this direction. So no.
+
+Victor (95): C1 > C2? Let's check Victor's order: C3 > C4 > C1 > C2, so indeed C1 > C2 (C1 is above C2). So weight 95.
+
+Elena (88): C1 > C2? Order: C4 > C3 > C1 > C2, so C1 > C2. Weight 88.
+
+Add: 5+11+25+95+88 = 224. (plus any from Grace? no).
+
+Thus weight sum for C1>C2 = 224.
+
+Now weight sum for C2 > C1:
+
+From Grace: C2 > C1 weight 86.
+
+Mateo: none (C1 > C2). So 0.
+
+Lena: none, as C1 > C2.
+
+Tara: none.
+
+Quinn: C2 > C1 weight 93.
+
+Victor: none (C1 > C2).
+
+Elena: none (C1 > C2). Actually check Elena: C1 > C2 yes, so not.
+
+Thus total C2>C1 = 86 + 93 = 179.
+
+Thus C1 beats C2 with 224>179.
+
+### Pair C1 vs C3
+
+C1>C3? Sum weights.
+
+Grace: C3 > C1, so C1>C3:0.
+
+Mateo: C1 > C3 weight 5.
+
+Lena: C1 > C3 weight 11.
+
+Tara: C1 > C3 weight 25.
+
+Quinn: C2 > C3 >? Wait Quinn's preferences: C2 > C4 > C3 > C1. So C3 > C1, so not. C1 > C3? No. So 0.
+
+Victor: C3 > C1? order: C3 > C4 > C1 > C2 => C3 > C1, so C1 > C3:0.
+
+Elena: C4 > C3 > C1 > C2 => C3 > C1, so C1>C3:0.
+
+Thus C1 > C3 weight = 5+11+25 = 41.
+
+Now C3 > C1 weight:
+
+Grace: C3 > C1 weight 86.
+
+Mateo: no.
+
+Lena: C4 > C1 > C2 > C3 => does C1 > C3? Actually order: C4, C1, C2, C3. So C1 > C3, not C3 > C1. So 0.
+
+Tara: C1 > C3, so not.
+
+Quinn: C3 > C1 weight 93.
+
+Victor: C3 > C1 weight 95.
+
+Elena: C3 > C1 weight 88? Wait Elena order: C4 > C3 > C1 > C2; yes C3 > C1 weight 88.
+
+Thus sum: 86+93+95+88 = 362.
+
+Thus C3 beats C1: 362 > 41.
+
+### Pair C1 vs C4
+
+C1 > C4 weight:
+
+Grace: C1 > C4 weight 86.
+
+Mateo: C1 > C4 weight 5.
+
+Lena: C4 > C1 => not.
+
+Tara: C1 > C4 weight 25.
+
+Quinn: C4 > C1? Actually Quinn order: C2 > C4 > C3 > C1 => C4 > C1, so not.
+
+Victor: C4 > C1? order: C3 > C4 > C1 > C2 => C4 > C1, not.
+
+Elena: C4 > C1 => not.
+
+Thus total C1>C4 = 86+5+25 = 116.
+
+Now C4 > C1 weight:
+
+Grace: C1>C4 not. Actually Grace order: C3 > C2 > C1 > C4, so C1 > C4 => no.
+
+Mateo: C1 > C4 => no.
+
+Lena: C4 > C1 weight 11.
+
+Tara: C1 > C4 => no.
+
+Quinn: C4 > C1 weight 93.
+
+Victor: C4 > C1 weight 95.
+
+Elena: C4 > C1 weight 88.
+
+Sum: 11+93+95+88 = 287.
+
+Thus C4 beats C1: 287 > 116.
+
+### Pair C2 vs C3
+
+C2 > C3 weight:
+
+Grace: C3 > C2, not.
+Mateo: C2 > C3 weight 5? Wait Mateo order: C1 > C2 > C3 > C4, so C2 > C3 weight 5.
+
+Lena: C2 > C3 weight 11 (order: C4 > C1 > C2 > C3). Yes.
+
+Tara: C2 > C3 weight 25.
+
+Quinn: C2 > C3 weight 93? Order: C2 > C4 > C3 > C1. So C2 > C3 weight 93.
+
+Victor: C3 > C2? order: C3 > C4 > C1 > C2. So C2 is last, so not.
+
+Elena: C3 > C2? order: C4 > C3 > C1 > C2 => C3 > C2, not.
+
+Thus sum: 5+11+25+93 = 134.
+
+Now C3 > C2 weight:
+
+Grace: C3 > C2 weight 86.
+
+Mateo: C2 > C3 not, so none.
+
+Lena: C2 > C3 not? Actually Lena: C2 > C3? No, C2 > C3? Wait order: C4 > C1 > C2 > C3, so C2 > C3 indeed. Actually we need C3 > C2; but in Lena order, C2 is above C3 (since rank for C2=3, rank for C3=4). So C3 is lower, thus C2 > C3, not C3 > C2. So no.
+
+Tara: order C1 > C2 > C3 > C4 => C2 > C3, not.
+
+Quinn: C2 > C3 (not).
+
+Victor: C3 > C2 weight 95.
+
+Elena: C3 > C2 weight 88.
+
+Thus sum: 86 + 95 + 88 = 269.
+
+Thus C3 beats C2: 269 > 134.
+
+### Pair C2 vs C4
+
+C2 > C4 weight:
+
+Grace: C2 > C4 weight 86.
+
+Mateo: C2 > C4 weight 5.
+
+Lena: C4 > C2, not.
+
+Tara: C2 > C4 weight 25.
+
+Quinn: C2 > C4 weight 93? Actually Quinn order: C2 > C4 > ... so yes C2 > C4 weight 93.
+
+Victor: C4 > C2, not.
+
+Elena: C4 > C2, not.
+
+Thus sum: 86+5+25+93 = 209.
+
+Now C4 > C2 weight:
+
+Grace: C2 > C4 not.
+
+Mateo: C2 > C4 not.
+
+Lena: C4 > C2 weight 11.
+
+Tara: none.
+
+Quinn: none (C2 > C4).
+
+Victor: C4 > C2 weight 95.
+
+Elena: C4 > C2 weight 88.
+
+Sum: 11+95+88 = 194.
+
+Thus C2 beats C4 with 209 > 194.
+
+### Pair C3 vs C4
+
+C3 > C4 weight:
+
+Grace: C3 > C4 weight 86.
+
+Mateo: C3 > C4 weight 5.
+
+Lena: C4 > C3 not.
+
+Tara: C3 > C4 weight 25.
+
+Quinn: C4 > C3? Actually order: C2 > C4 > C3 > C1; C4 > C3, so not.
+
+Victor: C3 > C4 weight 95? Wait Victor order: C3 > C4 > ... So C3 > C4 weight 95.
+
+Elena: C4 > C3? Actually Elena order: C4 > C3 > C1 > C2; so C4 > C3, not.
+
+Thus sum: 86+5+25+95 = 211.
+
+Now C4 > C3 weight:
+
+Grace: not.
+
+Mateo: C3 > C4, not.
+
+Lena: C4 > C3 weight 11.
+
+Tara: C3 > C4 not.
+
+Quinn: C4 > C3 weight 93.
+
+Victor: C3 > C4, not.
+
+Elena: C4 > C3 weight 88.
+
+Sum: 11+93+88 = 192.
+
+Thus C3 beats C4: 211 > 192.
+
+Now pairwise summary: C3 beats C1 (362 vs 41), C3 beats C2 (269 vs 134), C3 beats C4 (211 vs 192). So candidate C3 beats all others; it's a Condorcet winner (weighted pairwise). Meanwhile C1 beats C2 (224 vs 179) and C1 loses to C3 and C4. C4 beats C1 (287 vs 116) and loses to C2 (209 vs 194? Actually C2 beats C4), loses to C3. C2 beats C4 but loses to C1 and C3. So C3 is Condorcet.
+
+Thus any reasonable method under weighted conditions would give candidate 3 as winner: weighted plurality (first-choice) gave C3, weighted Borda gave C3, weighted Condorcet gave C3. So answer is candidate 3.
+
+Thus winner: <candidate number> should be 3. End line: "Winner: 3". Ensure no extra spaces. We need to include exactly that final line after the answer content.
+
+Thus the final answer: Candidate 3 is winner.
+
+But maybe they expect to compute "weighted plurality based on popularity rating"? Let's see if any other rule might yield a different winner.
+
+We should also consider possible alternative that they want to compute "overall popularity rating of each candidate", perhaps some method that averages ranks per candidate weighted by popularity rating. That could produce a different winner.
+
+Compute weighted average rank for each candidate: sum(weight * rank) / sum(weights). Lower average rank better.
+
+Compute sum of weight * rank for each candidate:
+
+Rank numbers as per each voter:
+
+Grace (86): ranks: C1=3, C2=2, C3=1, C4=4. Multiply weights: C1: 86*3=258, C2:86*2=172, C3:86*1=86, C4:86*4=344.
+
+Mateo (5): C1=1->5, C2=2->10, C3=3->15, C4=4->20.
+
+Lena (11): C1=2->22, C2=3->33, C3=4->44, C4=1->11.
+
+Tara (25): C1=1->25, C2=2->50, C3=3->75, C4=4->100.
+
+Quinn (93): C1=4->372, C2=1->93, C3=3->279, C4=2->186.
+
+Victor (95): C1=3->285, C2=4->380, C3=1->95, C4=2->190.
+
+Elena (88): C1=3->264, C2=4->352, C3=2->176, C4=1->88.
+
+Now sum for each candidate:
+
+C1 sum: 258+5+22+25+372+285+264 = Let's compute: 258+5=263, +22=285, +25=310, +372=682, +285=967, +264=1231.
+
+C2 sum: 172+10+33+50+93+380+352 = 172+10=182, +33=215, +50=265, +93=358, +380=738, +352=1090.
+
+C3 sum: 86+15+44+75+279+95+176 = 86+15=101, +44=145, +75=220, +279=499, +95=594, +176=770.
+
+C4 sum: 344+20+11+100+186+190+88 = 344+20=364, +11=375, +100=475, +186=661, +190=851, +88=939.
+
+Now total weight sum =403. Compute weighted average rank: sum/403.
+
+C1 avg = 1231/403 ≈ 3.054 (actual decimals: 403*3 = 1209, remainder 22, so 3.0546)
+C2 avg = 1090/403 ≈ 2.706 (403*2=806, remainder 284, so 2.706)
+C3 avg = 770/403 ≈ 1.910 (403*1=403, remainder 367, division: 367/403≈0.91). Actually 770/403 = about 1.910; good.
+C4 avg = 939/403 ≈ 2.33 (403*2=806, remainder 133 ->0.33). So candidate 3 has lowest average (most preferred) weighted average rank, second is candidate2 (2.706), candidate4 (2.33) Wait I think candidate4 is 2.33 which is lower than candidate2's 2.706. Actually 2.33 < 2.706, so ordering: C3 (1.91), C4 (2.33), C2 (2.71), C1 (3.05). So C3 is best. So again, candidate3 wins.
+
+Thus under many plausible weighted methods candidate 3 wins.
+
+Now if we ignore weighting and do unweighted Borda, we had tie between C1 and C3. So if they expected something else, maybe they want to break tie using popularity rating of candidates? That seems contrived.
+
+But the mention of public popularity rating suggests to incorporate it as weight.
+
+Thus winner is candidate 3.
+
+Hence answer: "Candidate 3 is the winner." Then final line: "Winner: 3"
+
+We should output maybe some explanation but final line must be exactly "Winner: 3". The problem only instructs to end with that line. It doesn't restrict any other content. We can provide explanation then final line.
+
+We need to ensure that final line is exactly "Winner: <candidate number>" where candidate number is 3 (no period). So "Winner: 3".
+
+We do not include any trailing spaces or extra newlines beyond needed? It says end your response with exactly this line: Winner: <candidate number>. So probably okay to have preceding text. So final line should be at very end.
+
+Thus produce response.
+
+Now think if there could be other interpretations. Could be "weighted instant-runoff". Let's test IRV with weighted first preference: Weighted first-choice counts: C3=181, C2=93, C4=99, C1=30. The lowest weighted first-choice is C1 with 30 → eliminate C1. Then reallocate ballots: C1's votes go to next preferences.
+
+C1's first-preference votes originally from Mateo (5) and Tara (25). (Total 30). We'll reassign them to their next preferences (rank2) after C1. For each, we need to see their ranking: Mateo: order C1> C2> C3> C4. When C1 eliminated, his next preference is C2 (rank2). So those 5 weight go to C2.
+
+Tara same ranking as Mateo: C1 > C2 > C3 > C4, so her next is C2 with weight 25. So after eliminating C1, reassign 30 weight to C2.
+
+Now new totals: C2: previous 93 + 30 = 123, C3: 181, C4: 99.
+
+Now lowest weighted total is C4 with 99; eliminate C4.
+
+Now reallocate C4's votes (original first-preference from Lena (11) and Elena (88) plus after earlier round maybe some from later). Actually C4 currently has 99 weight from its original first-choice weight: Lena (11) and Elena (88). After C1 elimination, C4 didn't receive any reallocated votes. So we need to reallocate these 99 weight from C4 to their next preferences.
+
+Lena's ranking: order C4 > C1 > C2 > C3. After C4 eliminated, her next preference is C1 (rank2). But C1 was already eliminated. So go to next after C1: C2 (rank3). So weight 11 goes to C2.
+
+Elena's ranking: C4 > C3 > C1 > C2. After C4 eliminated, next is C3 (rank2). So weight 88 goes to C3.
+
+Now final totals after eliminating C4: C2: initial 123 + 11 = 134. C3: 181 + 88 = 269. So C3 still wins.
+
+Thus IRV weighted also yields candidate3.
+
+Unweighted IRV: first-preference ties: C1, C3, C4 each 2; C2 1. The lowest is C2 eliminated. Reallocate its weight (Quinn's 93) to next preferred non-eliminated: Quinn's ranking: C2 > C4 > C3 > C1. After C2 eliminated, next is C4, weight 93 goes to C4. Now tallies: C1=2, C3=2, C4=3. No majority ( >3.5 meaning >3.5 out of 7? Actually total 7 votes, majority >3.5 (i.e., 4). No candidate with 4. So eliminate lowest among remaining: C1 and C3 have 2 each, tie, maybe tie-breaking? But typically you eliminate candidate with fewest votes, but if tie we need a tie-breaking rule. Might eliminate both? The process could end in different outcome. But probably they'd use weighted.
+
+So weighted IRV gives C3.
+
+Given all plausible weighting methods, candidate 3 is winner.
+
+Thus answer.
+
+Now the answer must be succinct. Provide explanation and final line.
+
+Will produce:
+
+"The weighted plurality & Borda & Condorcet all select candidate 3 as winner."
+
+Then final line.
+
+We need to mention candidate number.
+
+Thus finalize response.
+
+We'll also ensure not to produce extra lines after final line.
+
+Now check line content: "Winner: 3". Must match exactly.
+
+Thus final answer:
+
+[Explanation] ... then newline, then "Winner: 3". So final line as demanded.
+
+Alright.
+
+Now proceed to write answer.
+

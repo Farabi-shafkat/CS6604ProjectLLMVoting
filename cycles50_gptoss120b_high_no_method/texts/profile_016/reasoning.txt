@@ -1,0 +1,392 @@
+The problem: We have 7 voters, 4 candidates. Input: each list is a ballot: the number in position i is rank that voter gives to candidate i (1=most preferred). So ballot: [2,3,1,4] means candidate 1 is ranked 2, candidate 2 rank 3, candidate 3 rank 1, candidate 4 rank 4. So that voter’s ordering is candidate 3 (rank1), then candidate1, then candidate2, then candidate4.
+
+We need to determine which candidate is winner, but which voting method? Usually "ranked ballots" can be used for multiple methods: plurality, Borda count, Condorcet (pairwise), Instant Runoff (IRV). The problem does not specify method. We need to guess typical default "ranked ballots" winner? Perhaps they want to use "Condorcet" method: the candidate who would win in every head-to-head. However more commonly in a simple question they'd ask: "which candidate is the winner" but ambiguous. Could be using "plurality from the top rank" i.e., each voter's first preference (rank 1). The candidate with the most first place votes wins. That is typical for "ranked ballot" with "first-past-the-post" referencing ranking only for tie-breaking; but not typical. However they could be using Borda count (points). Or they could be using "voting method is Borda count"? The problem statement didn't specify. There may be a typical default: "most pairwise victories" maybe.
+
+We need to infer from context. Possibly they'd want to find the Condorcet winner using pairwise comparisons: for each pair of candidates, count which one is preferred by majority of voters. Let's compute.
+
+First, list each voter's ranking order:
+
+Ballot 1: [2,3,1,4] -> order: candidate3 (rank 1), candidate1 (rank2), candidate2(rank3), candidate4(rank4). So order: 3>1>2>4.
+
+Ballot2: [1,3,4,2] -> order: candidate1 rank1, candidate4 rank2, candidate2 rank3, candidate3 rank4. Actually check: "the number in position i is the rank for candidate i". So candidate1 rank=1, candidate2 rank=3, candidate3 rank=4, candidate4 rank=2. So order: 1 >4 >2 >3.
+
+Ballot3: [3,1,2,4] -> candidate1 rank3, candidate2 rank1, candidate3 rank2, candidate4 rank4. Order: 2>3>1>4.
+
+Ballot4: [1,3,2,4] -> candidate1 rank1, candidate2 rank3, candidate3 rank2, candidate4 rank4. Order: 1>3>2>4.
+
+Ballot5: [4,1,3,2] -> candidate1 rank4, candidate2 rank1, candidate3 rank3, candidate4 rank2. Order: 2>4>3>1.
+
+Ballot6: [1,3,4,2] -> like ballot2. Order: 1>4>2>3.
+
+Ballot7: [4,2,3,1] -> candidate1 rank4, candidate2 rank2, candidate3 rank3, candidate4 rank1. Order: 4>2>3>1.
+
+Thus we have 7 ballots.
+
+Now which candidate wins? Let's examine pairwise contests.
+
+Candidates 1,2,3,4.
+
+We'll count for each pair (A,B): number of voters who rank A above B.
+
+First compute all pairwise preferences. Let's enumerate each ballot's preferences in terms of pairwise ordering.
+
+But before that, we need to decide winner method. Let's calculate pairwise counts.
+
+Ballot1 (3>1>2>4): preferences:
+- 3 > 1, 3 > 2, 3 > 4.
+- 1 > 2, 1 >4.
+- 2 > 4.
+
+Ballot2 (1>4>2>3):
+- 1 >4, 1 >2, 1 >3.
+- 4 >2,4 >3.
+- 2 >3.
+
+Ballot3 (2>3>1>4):
+- 2 >3,2 >1,2 >4.
+- 3 >1,3 >4.
+- 1 >4.
+
+Ballot4 (1>3>2>4):
+- 1 >3,1 >2,1 >4.
+- 3 >2,3 >4.
+- 2 >4.
+
+Ballot5 (2>4>3>1):
+- 2 >4,2 >3,2 >1.
+- 4 >3,4 >1.
+- 3 >1.
+
+Ballot6 (1>4>2>3):
+- same as ballot2. So preferences: 1 >4,1 >2,1 >3,4 >2,4 >3,2 >3.
+
+Ballot7 (4>2>3>1):
+- 4 >2,4 >3,4 >1.
+- 2 >3,2 >1.
+- 3 >1.
+
+Now compute pairwise results.
+
+Define counts: For each pair (i,j), count times i is preferred over j.
+
+We'll produce table.
+
+Initialize a 4x4 matrix (i over j count). Use symmetrical counts to subtract from total 7 when needed.
+
+Better: let's list each pair.
+
+Pairs: (1 vs 2), (1 vs 3), (1 vs 4), (2 vs 3), (2 vs 4), (3 vs 4).
+
+We'll compute votes: where one candidate is above the other.
+
+We can go ballot by ballot:
+
+Ballot1: order 3 > 1 > 2 > 4.
+- 1 vs 2: 1 >2.
+- 1 vs 3: 3 >1 => 3 over 1, so 1 vs3: 3 > 1.
+- 1 vs4: 1>4.
+- 2 vs3: 3 >2 => 3 >2.
+- 2 vs4: 2>4.
+- 3 vs4: 3>4.
+
+Thus summarizing ballot1 contributions:
+1 over 2 +1; 1 over 4 +1; 2 over4 +1; 3 over1 +1; 3 over2 +1; 3 over4 +1.
+
+Ballot2: order 1 > 4 > 2 > 3.
+- 1 vs2:1 >2
+- 1 vs3:1 >3
+- 1 vs4:1 >4
+- 2 vs3:2 >3
+- 2 vs4:4 >2? Wait order: 1 > 4 > 2 > 3. So 4 >2 >3. So 2 vs4: 4 >2 => 4 over2. So 2 vs4: 4 wins.
+- 3 vs4:4 >3.
+
+Thus contributions:
+1 over2 +1; 1 over3 +1; 1 over4 +1; 2 over3 +1; 4 over2 +1; 4 over3 +1.
+
+Ballot3: order 2 > 3 > 1 > 4.
+- 1 vs2: 2>1 (2 over1)
+- 1 vs3: 3 >1 (3 over1)
+- 1 vs4: 1 >4 (1 over4)
+- 2 vs3: 2 >3 (2 over3)
+- 2 vs4: 2 >4 (2 over4)
+- 3 vs4: 3 >4 (3 over4)
+
+Contributions:
+2 over1 +1; 3 over1 +1; 1 over4 +1; 2 over3 +1; 2 over4 +1; 3 over4 +1.
+
+Ballot4: order 1 > 3 > 2 > 4.
+- 1 vs2:1 >2
+- 1 vs3:1 >3
+- 1 vs4:1 >4
+- 2 vs3:3 >2? Wait: order: 1 >3 >2 >4, so 3 >2.
+- 2 vs4:2 >4
+- 3 vs4:3 >4
+
+Thus contributions:
+1 over2 +1; 1 over3 +1; 1 over4 +1; 3 over2 +1; 2 over4 +1; 3 over4 +1.
+
+Ballot5: order 2 > 4 > 3 > 1.
+- 1 vs2:2 >1 (2 over1)
+- 1 vs3:3 >1? Wait: order 2>4>3>1, so 3 >1.
+- 1 vs4:4 >1 (4 over1)
+- 2 vs3:2 >3 (2 over3)
+- 2 vs4:2 >4 (2 over4)
+- 3 vs4:4 >3? Actually order: 2>4>3>1, so 4 >3. So 4 over3.
+
+Thus contributions:
+2 over1 +1; 3 over1 +1; 4 over1 +1; 2 over3 +1; 2 over4 +1; 4 over3 +1.
+
+Ballot6: same as ballot2: order 1 >4 >2 >3.
+Contributions same as ballot2:
+1 over2 +1; 1 over3 +1; 1 over4 +1; 2 over3 +1; 4 over2 +1; 4 over3 +1.
+
+Ballot7: order 4 >2 >3 >1.
+- 1 vs2:2 >1 (2 over1)
+- 1 vs3:3 >1??? Actually order: 4 >2 >3 >1, so 3 >1. So 3 over1.
+- 1 vs4:4 >1 (4 over1)
+- 2 vs3:2 >3? Wait order: 4 >2 >3 >1 so 2 >3.
+- 2 vs4:4 >2 (4 over2)
+- 3 vs4:4 >3 (4 over3)
+
+Thus contributions:
+2 over1 +1; 3 over1 +1; 4 over1 +1; 2 over3 +1; 4 over2 +1; 4 over3 +1.
+
+Now sum contributions.
+
+We'll keep table: for each ordered pair (i over j) count.
+
+Initialize counts to zero.
+
+We'll go through each ballot again and add to counts.
+
+Define a dictionary count[(i,j)] = number of voters ranking i over j.
+
+Alternatively produce matrix: 1 vs 2, 1 vs3,1 vs4,2 vs3,2 vs4,3 vs4.
+
+But we need both sides maybe.
+
+I'll compute counts for each unordered pair directions.
+
+Let's compute totals for each direction.
+
+We'll just sum contributions we listed.
+
+Initialize:
+
+1 over2: 0
+2 over1: 0
+1 over3: 0
+3 over1: 0
+1 over4: 0
+4 over1: 0
+2 over3: 0
+3 over2: 0
+2 over4: 0
+4 over2: 0
+3 over4: 0
+4 over3: 0
+
+Now go through each ballot contributions quickly:
+
+Ballot1:
+- 1 over2 +1 -> 1 over2 =1
+- 1 over4 +1 ->1 over4 =1
+- 2 over4 +1 ->2 over4 =1
+- 3 over1 +1 ->3 over1 =1
+- 3 over2 +1 ->3 over2 =1
+- 3 over4 +1 ->3 over4 =1
+
+Ballot2:
+- 1 over2 +1 ->1 over2 =2
+- 1 over3 +1 ->1 over3 =1
+- 1 over4 +1 ->1 over4 =2
+- 2 over3 +1 ->2 over3 =1
+- 4 over2 +1 ->4 over2 =1
+- 4 over3 +1 ->4 over3 =1
+
+Ballot3:
+- 2 over1 +1 ->2 over1 =1
+- 3 over1 +1 ->3 over1 =2
+- 1 over4 +1 ->1 over4 =3
+- 2 over3 +1 ->2 over3 =2
+- 2 over4 +1 ->2 over4 =2
+- 3 over4 +1 ->3 over4 =2
+
+Ballot4:
+- 1 over2 +1 ->1 over2 =3
+- 1 over3 +1 ->1 over3 =2
+- 1 over4 +1 ->1 over4 =4
+- 3 over2 +1 ->3 over2 =2
+- 2 over4 +1 ->2 over4 =3
+- 3 over4 +1 ->3 over4 =3
+
+Ballot5:
+- 2 over1 +1 ->2 over1 =2
+- 3 over1 +1 ->3 over1 =3
+- 4 over1 +1 ->4 over1 =1
+- 2 over3 +1 ->2 over3 =3
+- 2 over4 +1 ->2 over4 =4
+- 4 over3 +1 ->4 over3 =2
+
+Ballot6 (like ballot2):
+- 1 over2 +1 ->1 over2 =4
+- 1 over3 +1 ->1 over3 =3
+- 1 over4 +1 ->1 over4 =5
+- 2 over3 +1 ->2 over3 =4
+- 4 over2 +1 ->4 over2 =2
+- 4 over3 +1 ->4 over3 =3
+
+Ballot7:
+- 2 over1 +1 ->2 over1 =3
+- 3 over1 +1 ->3 over1 =4
+- 4 over1 +1 ->4 over1 =2
+- 2 over3 +1 ->2 over3 =5
+- 4 over2 +1 ->4 over2 =3
+- 4 over3 +1 ->4 over3 =4
+
+Now we have final counts:
+
+- 1 over2 = 4 (so 1 beats 2 by 4-3)
+- 2 over1 = 3
+
+- 1 over3 = 3 (1 beats 3 by 3-4? Wait we need also 3 over1 = 4)
+- 3 over1 = 4 (so 3 beats 1 by 4-3)
+
+- 1 over4 = 5 (1 beats 4 by 5-2)
+- 4 over1 = 2
+
+- 2 over3 = 5 (2 beats 3 by 5-2)
+- 3 over2 = 2
+
+- 2 over4 = 4 (2 beats 4 by 4-3)
+- 4 over2 = 3
+
+- 3 over4 = 3 (3 beats 4 by 3-4? Wait 4 over3 = 4, so 4 beats 3). Actually from our counts, 3 over4 = 3, 4 over3 = 4. So 4 beats 3 by 4-3.
+
+Thus summary of pairwise victories:
+
+Candidate 1: beats 2 (4-3), beats 4 (5-2), loses to 3 (3-4)
+Candidate 2: beats 3 (5-2), beats 4 (4-3), loses to 1 (3-4)
+Candidate 3: beats 1 (4-3), loses to 2 (2-5), loses to 4 (3-4)
+Candidate 4: beats 3 (4-3), loses to 1 (2-5), loses to 2 (3-4)
+
+Thus there is no Condorcet winner (no candidate beats all others). All three cycles: 1 beats 2, 2 beats 3, 3 beats 1 ; also 1 beats 4 and 2 beats 4, 4 beats 3; we have a cycle: 1 > 2 > 4 > 1? Actually 2 beats 4 (2 over4 4-3), 1 beats 4 (1 beats 4), so not a cycle with 4. Actually 1 >4, 2 >4, 4 >3, 3 >1.
+
+Thus candidate 4 loses to 1 and 2 but beats 3.
+
+Thus there's no Condorcet winner. If the problem expects a Condorcet winner, there is none. But maybe they want the winner via "instant-runoff voting" (IRV). Let's compute IRV.
+
+IRV: each round eliminate candidate with fewest first-preference votes (rank 1). For each ballot, the top-ranked candidate among the remaining.
+
+First, count first-place (rank 1) votes from each ballot. We have ballot rankings: we listed ordering.
+
+Ballot 1: 3 (rank1)
+Ballot 2: 1
+Ballot 3: 2
+Ballot 4: 1
+Ballot 5: 2? Wait ballot5: ranking is [4,1,3,2] meaning candidate2 rank1, candidate4 rank2, candidate3 rank3, candidate1 rank4. So first place is candidate 2.
+Ballot6: candidate1 (like ballot2)
+Ballot7: candidate4 (rank1 for candidate4)
+
+Thus first-preference counts:
+
+Candidate1: ballots 2,4,6 = 3 votes.
+Candidate2: ballots 3,5 = 2 votes.
+Candidate3: ballot1 =1 vote.
+Candidate4: ballot7 =1 vote.
+
+Total =7.
+
+If there is a majority > half (i.e., >3.5), candidate1 has 3 (not enough). So eliminate candidate with fewest votes: candidate3 and candidate4 both have 1 each; tie-breaking maybe unclear. Typically we eliminate candidate with lowest first-preference votes; if tie, maybe eliminate all tied lowest? Or some tie-breaking rule. Could choose to eliminate candidate3 (lower number) or candidate4. Let's check typical academic problems: might be break ties in favor of lower-index? Not sure.
+
+However, we might also compute Borda count:
+
+Borda points: With 4 candidates, typical scoring is 3 points for 1st, 2 for 2nd, 1 for 3rd, 0 for 4th. Or reverse: (4- rank). Since rank numbers: rank1 highest, rank4 lowest. So points = (number of candidates - rank) = 4 - rank. So 1st gets 3, 2nd 2, 3rd 1, 4th 0.
+
+Compute Borda totals.
+
+Ballot1: ranks [2,3,1,4] meaning candidate1 rank2 => points 2, candidate2 rank3 => points 1, candidate3 rank1 => points3, candidate4 rank4 => 0. So contributions: c1+2, c2+1, c3+3, c4+0.
+
+Ballot2: [1,3,4,2] => c1 rank1 =>3, c2 rank3=>1, c3 rank4=>0, c4 rank2=>2.
+
+Ballot3: [3,1,2,4] => c1 rank3=>1, c2 rank1=>3, c3 rank2=>2, c4 rank4=>0.
+
+Ballot4: [1,3,2,4] => c1 rank1=>3, c2 rank3=>1, c3 rank2=>2, c4 rank4=>0.
+
+Ballot5: [4,1,3,2] => c1 rank4=>0, c2 rank1=>3, c3 rank3=>1, c4 rank2=>2.
+
+Ballot6: [1,3,4,2] (same as ballot2) => c1 3, c2 1, c3 0, c4 2.
+
+Ballot7: [4,2,3,1] => c1 rank4=>0, c2 rank2=>2, c3 rank3=>1, c4 rank1=>3.
+
+Now sum for each candidate.
+
+Candidate1: from ballots: B1 +2, B2 +3, B3 +1, B4 +3, B5 +0, B6 +3, B7 +0 = 2+3+1+3+0+3+0 = 12.
+
+Candidate2: B1 +1, B2 +1, B3 +3, B4 +1, B5 +3, B6 +1, B7 +2 = 1+1+3+1+3+1+2 = 12.
+
+Candidate3: B1 +3, B2 +0, B3 +2, B4 +2, B5 +1, B6 +0, B7 +1 = 3+0+2+2+1+0+1 = 9.
+
+Candidate4: B1 +0, B2 +2, B3 +0, B4 +0, B5 +2, B6 +2, B7 +3 = 0+2+0+0+2+2+3 = 9.
+
+Thus candidate1:12, candidate2:12, candidate3:9, candidate4:9. Tie for first between candidates1 and2.
+
+Thus Borda doesn't produce a clear winner.
+
+Majority of first preferences would also be tie after eliminating two lowest? Let's do IRV fully.
+
+We have 7 votes; after first round: c1=3, c2=2, c3=1, c4=1.
+
+Eliminate lowest ranked (c3 and c4). Suppose tie resolved by eliminating candidate3 first, then reallocate its votes. Ballot1's next preference after 3 eliminated is candidate1 (since order 3>1>2>4). So that 1 vote goes to candidate1.
+
+Now counts: c1=4, c2=2, c4=1.
+
+c1 now has a majority (4 > 3.5), winner = 1. However we still have c4 with 1 vote. But if we instead eliminated candidate4 first, then reallocate.
+
+Ballot7's next preference after 4 eliminated: order 4 >2 >3 >1. After removing candidate4, top among remaining is candidate2. So that vote goes to candidate2.
+
+Now we have: c1=3, c2=3 (got ballot7?), and c3=1. Actually c3 is still at 1 vote (ballot1). Now we have 3 candidates left: 1,2,3. c1=3, c2=3, c3=1.
+
+Eliminate lowest: c3 with 1 vote. Reallocate ballot1's vote to next preference among remaining (c1 > c2 > ...). After eliminating c3, ballot1's top among remaining: 1 >2 >4 (since c3 eliminated). So it goes to candidate1. Now c1=4, c2=3. c1 wins.
+
+Thus IRV yields candidate 1 as winner. So maybe answer is candidate1.
+
+But the problem doesn't specify any method; but typical "ranked ballots" might refer to "instant runoff voting (IRV)" as the method for ranked-choice voting. Many systems use that, like "Ranked-choice voting" used in elections. So we might assume IRV.
+
+Alternatively, it could be "Copeland" method: each candidate gets points equal to number of pairwise victories minus defeats. Compute Copeland scores.
+
+From pairwise results:
+
+Candidate1: beats 2, beats 4, loses to 3. So score = +2 -1 = 1.
+
+Candidate2: beats 3, beats 4, loses to 1. Score = 2 -1 = 1.
+
+Candidate3: beats 1, loses to 2 and 4. Score = 1 -2 = -1 (or maybe 1 win, 2 losses => -1). Candidate4: beats 3, loses to 1 and 2 => score = -1. So tie between 1 and 2. Copeland could break ties by something else.
+
+Thus not unique.
+
+Maybe they use "Plurality" method: count first-place votes only (as we did). That yields candidate1 with 3, candidate2 with 2, candidate3 with 1, candidate4 with 1. Winner = candidate1 (most first-place votes). So classic "plurality with ranked ballots" could be the winner.
+
+Thus many plausible methods yield candidate1 as winner anyway. Indeed both plurality and IRV yield candidate1. Borda gave tie. Condorcet none. Copeland gave tie.
+
+Thus answer likely 1.
+
+But we must be careful: The problem statement: "You are given a set of ranked ballots: a collection of votes from 7 voters over 4 candidates, numbered 1 to 4. Each list is one voter's vote. The number in position i is the rank that voter gives to candidate i (1 = most preferred). Based on these votes, which candidate is the winner?" It may be a question from some earlier context about determining winner using "ranked ballots" perhaps with "majority rule" i.e., winner is candidate with highest count of first rank. That's simple.
+
+Thus answer: Candidate 1.
+
+Let's verify if any other typical method might produce a different winner: Borda tie, but likely they'd ask if there's a tie? The question may be from a CS/permutation problem where they define the winner as candidate with the most votes at rank 1. In typical demonstration, they ask to "Implement a function to compute the winner using simple majority rule (first-place votes)". So answer: candidate 1.
+
+Double-check first-place counts: [Ballot ranks]. Extract each voter's top-ranked candidate (rank 1). Let's compute directly:
+
+Ballot1: [2,3,1,4] - rank 1 is candidate3 (since the 1 appears at index 3). Ballot2: [1,3,4,2] - rank 1 is candidate1. Ballot3: [3,1,2,4] - rank1 at index 2? Actually position 2 (candidate2) is rank1. So candidate2. Ballot4: [1,3,2,4] - rank1 at candidate1. Ballot5: [4,1,3,2] - rank1 at candidate2. Ballot6: same as ballot2: candidate1. Ballot7: [4,2,3,1] - rank1 at candidate4.
+
+Thus counts: c1: ballots2,4,6 =>3; c2: ballots3,5=>2; c3: ballot1=>1; c4: ballot7=>1. So winner is candidate1.
+
+Thus answer: Winner: 1.
+
+We must output exactly "Winner: <candidate number>" with candidate number.
+
+Thus final line: "Winner: 1". Ensure no extra spaces? Provide final answer with that line as the ending line. Include maybe explanation before line? The instruction: "End your response with exactly this line: Winner: <candidate number>". So we can have preceding explanation but must end exactly with that line. So final line: Winner: 1. Add a line break after? Probably ensure it's exactly that line.
+
+Thus I'll produce explanation and final line.

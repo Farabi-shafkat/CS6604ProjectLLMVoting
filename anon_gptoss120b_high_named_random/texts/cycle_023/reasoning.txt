@@ -1,0 +1,634 @@
+We have to compute winner. The problem statement: "You are given a set of ranked ballots: a collection of votes from 7 voters over 4 candidates, numbered 1 to 4. Each line is one voter's vote, shown with the voter's name and their public popularity rating (0-100). The number in position i of the list is the rank that voter gives to candidate i (1 = most preferred)."
+
+We need to determine which candidate is the winner based on these votes. However, the method for determining winner is not explicitly spelled out. Typically, with ranked ballots, we might use Instant-runoff voting (IRV) or Condorcet method, Borda count, plurality etc. The problem statement doesn't specify method. There's also mention of "public popularity rating". Perhaps the winner is determined by a weighted method: each voter's vote is weighted by their public popularity rating. Could be something like "weighted Borda count" using the popularity rating weight. Or could be "score" (like each rank corresponds to points: maybe 4 points for 1st, 3 points for 2nd, 2 for 3rd, 1 for 4th). We need to infer likely method expected.
+
+Let's examine typical contexts: In many voting puzzles like these, the method might be "pairwise majority" or "Condorcet winner". But incorporate popularity rating? Or maybe the popularity rating is irrelevant? The problem description says "Each line is one voter's vote, shown with the voter's name and their public popularity rating (0-100)." The use of popularity rating might be to weight the votes. It might be used to break ties or something.
+
+We need to parse the given data:
+
+Voters:
+
+1. Grace (62): ranking: [4, 2, 1, 3] meaning:
+- Candidate 1 gets rank 4 (least preferred)
+- Candidate 2 gets rank 2
+- Candidate 3 gets rank 1 (most preferred)
+- Candidate 4 gets rank 3
+
+2. Aisha (87): [2, 4, 3, 1]
+- Candidate 1 rank 2
+- Candidate 2 rank 4
+- Candidate 3 rank 3
+- Candidate 4 rank 1
+
+3. Ines (88): [2, 3, 1, 4]
+- Candidate 1 rank 2
+- Candidate 2 rank 3
+- Candidate 3 rank 1
+- Candidate 4 rank 4
+
+4. Lena (90): [1, 3, 4, 2]
+- Candidate 1 rank 1
+- Candidate 2 rank 3
+- Candidate 3 rank 4
+- Candidate 4 rank 2
+
+5. Zoe (99): [3, 1, 4, 2]
+- Candidate 1 rank 3
+- Candidate 2 rank 1
+- Candidate 3 rank 4
+- Candidate 4 rank 2
+
+6. Hiro (35): [1, 4, 3, 2]
+- Candidate 1 rank 1
+- Candidate 2 rank 4
+- Candidate 3 rank 3
+- Candidate 4 rank 2
+
+7. Rosa (80): [4, 2, 1, 3]
+- Candidate 1 rank 4
+- Candidate 2 rank 2
+- Candidate 3 rank 1
+- Candidate 4 rank 3
+
+Same as Grace? Yes, same ordering but popularity rating different (62 vs 80). So there are two identical ranking but different weights.
+
+Now, we need to decide what method.
+
+One might think it's a "weighted Borda count". The typical Borda: if there are n candidates (4), assign points: 3 for rank 1, 2 for rank 2, 1 for rank 3, 0 for rank 4 (or sometimes n- rank). Weighted: multiply each voter's Borda points by their public popularity rating. But maybe they'd use the rating as weight factor directly.
+
+Alternatively, maybe they want a "Condorcet winner" ignoring weight. Let's compute the pairwise contests.
+
+We'll compute pairwise preferences for each pair of candidates (1 vs 2, 1 vs 3, 1 vs 4, 2 vs 3, 2 vs 4, 3 vs 4). Count number of voters (or weighted count) that prefer one over the other. Since there are no instructions, it's ambiguous.
+
+Maybe the "public popularity rating" is used to weight votes. I'll assume weighted Borda count (the simplest weighted based on rating). But we need to be careful: they might want to compute "popular votes" weighted by public popularity rating: basically each voter is weighted by rating and we use plurality: candidate receives number (weight) of voters that rank them first. Or perhaps it's compute scoring rule where weight = rating, Borda points = (n - rank) (higher rank gets more points), total weighted points.
+
+Which is most plausible? The phrase "public popularity rating (0-100)" suggests each voter has some influence according to how popular they are. Usually, in ranked voting, we'd not include a popularity rating. The problem might be about replicating a real system where voters are weighted by their popularity. Or it's just extra info to consider. However, typical puzzles might incorporate weighted votes to find the "winner" on weighted basis.
+
+Let's examine each candidate's first-place votes, weighted.
+
+First, count raw first-place votes: a rank of 1 for candidate i.
+
+Candidates:
+
+- Candidate 1 is rank 1 for: Lena (rank 1), Hiro (rank 1). That's two first-preference votes. Possibly other voters? No: Others: Grace: rank 4, Aisha rank2, Ines rank2, Zoe rank3, Rosa rank4. So 2 first-preference.
+
+- Candidate 2 is rank 1 for: Zoe (rank1). That's one first-preference vote.
+
+- Candidate 3 is rank 1 for: Grace (rank1), Ines (rank1), Rosa (rank1). That's three first-preference votes.
+
+- Candidate 4 is rank1 for: Aisha (rank1). That's one first-preference vote.
+
+Thus raw plurality winner is candidate 3 (three first votes). Candidate 1 has two, others have one. So candidate 3 wins in plurality.
+
+If weighted by popularity rating, compute sum of rating for each first-preference.
+
+Weight first-preference contributions:
+
+- Candidate 3 gets: Grace (62), Ines (88), Rosa (80) => total = 62+88+80 = 230.
+
+- Candidate 1 gets: Lena (90), Hiro (35) => total = 125.
+
+- Candidate 2 gets: Zoe (99) => total = 99.
+
+- Candidate 4 gets: Aisha (87) => total = 87.
+
+Thus weighted plurality still candidate 3 wins.
+
+Thus weighted plurality winner is candidate 3.
+
+Now Borda count method: for each voter, assign points maybe 3 for rank1, 2 for rank2, 1 for rank3, 0 for rank4 (or maybe 4 for rank1, 3 for rank2, 2 for rank3, 1 for rank4; but typical Borda for 4 candidates: 3,2,1,0). Which scoring method is appropriate? Usually Borda uses (n - rank) points (starting from 0). Since rank values are 1..4, points = (4 - rank). That gives rank1=3, rank2=2, rank3=1, rank4=0. We'll adopt that.
+
+Then weight can be applied: multiply each voter's points by their public popularity rating.
+
+Compute each voter's Borda points * rating for each candidate.
+
+Let's list each voter row:
+
+1) Grace (62): rankings: cand1=4 (points0), cand2=2 (points2), cand3=1 (points3), cand4=3 (points1). Weighted contribution = rating * points.
+
+- Cand1: 62*0 = 0
+- Cand2: 62*2 = 124
+- Cand3: 62*3 = 186
+- Cand4: 62*1 = 62
+
+2) Aisha (87): rankings: cand1=2 (points2), cand2=4 (points0), cand3=3 (points1), cand4=1 (points3)
+- Cand1: 87*2 = 174
+- Cand2: 87*0 = 0
+- Cand3: 87*1 = 87
+- Cand4: 87*3 = 261
+
+3) Ines (88): rankings: cand1=2 (points2), cand2=3 (points1), cand3=1 (points3), cand4=4 (points0)
+- Cand1: 88*2 = 176
+- Cand2: 88*1 = 88
+- Cand3: 88*3 = 264
+- Cand4: 88*0 = 0
+
+4) Lena (90): rankings: cand1=1 (points3), cand2=3 (points1), cand3=4 (points0), cand4=2 (points2)
+- Cand1: 90*3 = 270
+- Cand2: 90*1 = 90
+- Cand3: 90*0 = 0
+- Cand4: 90*2 = 180
+
+5) Zoe (99): rankings: cand1=3 (points1), cand2=1 (points3), cand3=4 (points0), cand4=2 (points2)
+- Cand1: 99*1 = 99
+- Cand2: 99*3 = 297
+- Cand3: 99*0 = 0
+- Cand4: 99*2 = 198
+
+6) Hiro (35): rankings: cand1=1 (points3), cand2=4 (points0), cand3=3 (points1), cand4=2 (points2)
+- Cand1: 35*3 = 105
+- Cand2: 35*0 = 0
+- Cand3: 35*1 = 35
+- Cand4: 35*2 = 70
+
+7) Rosa (80): rankings: cand1=4 (points0), cand2=2 (points2), cand3=1 (points3), cand4=3 (points1)
+- Cand1: 80*0 = 0
+- Cand2: 80*2 = 160
+- Cand3: 80*3 = 240
+- Cand4: 80*1 = 80
+
+Now sum contributions per candidate:
+
+- Candidate 1: sum = Grace0 + Aisha174 + Ines176 + Lena270 + Zoe99 + Hiro105 + Rosa0 = 174+176+270+99+105 = 824? Wait compute precisely: 174+176=350; 350+270=620; 620+99=719; 719+105=824. Yes.
+
+- Candidate 2: sum = Grace124 + Aisha0 + Ines88 + Lena90 + Zoe297 + Hiro0 + Rosa160 = 124+88=212; +90=302; +297=599; +160=759. Wait I missed checking addition: Let's sum stepwise: 
+Start with 0. +Grace124 =124. +Aisha0=124. +Ines88=212. +Lena90=302. +Zoe297=599. +Hiro0=599. +Rosa160=759. So total = 759.
+
+- Candidate 3: sum = Grace186 + Aisha87 + Ines264 + Lena0 + Zoe0 + Hiro35 + Rosa240 = 186+87=273; +264=537; +0=537; +0=537; +35=572; +240=812. So total = 812.
+
+- Candidate 4: sum = Grace62 + Aisha261 + Ines0 + Lena180 + Zoe198 + Hiro70 + Rosa80 = 62+261=323; +0=323; +180=503; +198=701; +70=771; +80=851. So total = 851.
+
+Thus Borda weighted scores: C1=824, C2=759, C3=812, C4=851. So candidate 4 wins in weighted Borda.
+
+If Borda points were assigned differently (e.g., 4 points for rank1, 3 for rank2, 2 for rank3, 1 for rank4, which is basically "n+1 - rank" for n=4, i.e., points 4,3,2,1) then we need to compute accordingly. Weighted totals would be scaled accordingly, but relative ordering likely similar? Let's check quickly: Using 4,3,2,1 points for ranks 1,2,3,4. Then points = (5 - rank). Actually for rank:
+
+Rank1 => points 4 (since 5-1=4)
+Rank2 => points 3
+Rank3 => points 2
+Rank4 => points 1
+
+This basically is just adding 1 to each Borda point from the previous scheme, as in previous scheme gave (4 - rank) which yields 3,2,1,0 for ranks1-4. In the new scheme, points = (5 - rank) yields 4,3,2,1. So each candidate gets each voter's rating times (points). It's just (previous points + 1) * rating. So each candidate's total weight = previous total + sum of all ratings. Since sum of all ratings across all voters = 62+87+88+90+99+35+80 = 541. Actually check sum: 62+87=149; +88=237; +90=327; +99=426; +35=461; +80=541. Yes.
+
+Thus weighted totals for the (5 - rank) scoring = weighted Borda (previous) + rating sum per candidate (since each candidate gets +1 for each voter). So new totals: candidate i = previous total + sum of all ratings = previous total + 541.
+
+Thus candidate1 new total = 824+541=1365. Candidate2 =759+541=1300. Candidate3 =812+541=1353. Candidate4 =851+541=1392. So again candidate4 > candidate1 > candidate3 > candidate2. So candidate4 wins.
+
+Thus weighted Borda or any linear transformation yields same ranking: candidate 4 wins.
+
+Thus weighted Borda winner = candidate 4.
+
+Now if we do unweighted Borda (ignore popularity rating) just count points from each voter. Let's compute standard Borda (3,2,1,0 points) without weight: Sum of points across all voters.
+
+Compute:
+
+Grace: points: cand1=0, cand2=2, cand3=3, cand4=1.
+Aisha: cand1=2, cand2=0, cand3=1, cand4=3.
+Ines: cand1=2, cand2=1, cand3=3, cand4=0.
+Lena: cand1=3, cand2=1, cand3=0, cand4=2.
+Zoe: cand1=1, cand2=3, cand3=0, cand4=2.
+Hiro: cand1=3, cand2=0, cand3=1, cand4=2.
+Rosa: cand1=0, cand2=2, cand3=3, cand4=1.
+
+Now sum:
+
+C1: 0+2+2+3+1+3+0 = 11? Let's compute: 0+2=2; +2=4; +3=7; +1=8; +3=11; +0=11.
+
+C2: 2+0+1+1+3+0+2 = 9? Compute: 2+0=2; +1=3; +1=4; +3=7; +0=7; +2=9.
+
+C3: 3+1+3+0+0+1+3 = 11? Compute: 3+1=4; +3=7; +0=7; +0=7; +1=8; +3=11.
+
+C4: 1+3+0+2+2+2+1 = 11? Compute: 1+3=4; +0=4; +2=6; +2=8; +2=10; +1=11.
+
+So unweighted Borda yields tie among candidates 1,3,4 each with 11 points, candidate2 has 9. So tie among 1,3,4. Could break tie by weight? Could then consider weighted final ranking? Weighted Borda gave candidate 4 highest.
+
+Could also consider pairwise / Condorcet. Let's compute pairwise preferences ignoring weights at first. Then count # of voters preferring each candidate over the other.
+
+But maybe we need to incorporate weight? Let's compute both.
+
+First, raw pairwise: for each pair (i,j), count number of voters who rank i higher (i.e., rank number smaller) than j.
+
+Define a function: pref_i_j(voter) = 1 if rank_i < rank_j (i.e., rank value smaller). For each pair.
+
+List ranking vectors (rank values) for each voter: (c1,c2,c3,c4)...
+
+Grace: (4,2,1,3)
+Aisha: (2,4,3,1)
+Ines: (2,3,1,4)
+Lena: (1,3,4,2)
+Zoe: (3,1,4,2)
+Hiro: (1,4,3,2)
+Rosa: (4,2,1,3)
+
+Now compute preferences:
+
+Pair 1 vs 2: count voters preferring 1 over 2 vs opposed.
+
+- Grace: rank1=4, rank2=2 => 1 worse (4>2), so she prefers 2 over 1. So 2 > 1.
+- Aisha: rank1=2, rank2=4 -> prefers 1 (2<4) => 1 > 2.
+- Ines: rank1=2, rank2=3 -> prefers 1
+- Lena: rank1=1, rank2=3 -> prefers 1
+- Zoe: rank1=3, rank2=1 -> prefers 2
+- Hiro: rank1=1, rank2=4 -> prefers 1
+- Rosa: rank1=4, rank2=2 -> prefers 2
+
+Count for 1 > 2: Aisha, Ines, Lena, Hiro = 4 votes. For 2 > 1: Grace, Zoe, Rosa = 3 votes. So candidate 1 beats candidate 2 by 4-3.
+
+Pair 1 vs 3: who prefers 1 over 3:
+
+Grace: rank1=4, rank3=1 => prefers 3
+Aisha: rank1=2, rank3=3 => prefers 1 (2<3)
+Ines: rank1=2, rank3=1 => prefers 3
+Lena: rank1=1, rank3=4 => prefers 1
+Zoe: rank1=3, rank3=4 => prefers 1 (3<4)
+Hiro: rank1=1, rank3=3 => prefers 1
+Rosa: rank1=4, rank3=1 => prefers 3
+
+Thus voters preferring 1 over 3: Aisha, Lena, Zoe, Hiro = 4 votes. Voters preferring 3 over1: Grace, Ines, Rosa = 3 votes. So 1 beats 3.
+
+Pair 1 vs 4:
+
+Grace: rank1=4, rank4=3 => prefers 4 (3<4)
+Aisha: rank1=2, rank4=1 => prefers 4 (1<2)
+Ines: rank1=2, rank4=4 => prefers 1 (2<4)
+Lena: rank1=1, rank4=2 => prefers 1 (1<2)
+Zoe: rank1=3, rank4=2 => prefers 4 (2<3)
+Hiro: rank1=1, rank4=2 => prefers 1
+Rosa: rank1=4, rank4=3 => prefers 4
+
+Count preferring 1 over 4: Ines, Lena, Hiro = 3 votes; preferring 4 over 1: Grace, Aisha, Zoe, Rosa = 4 votes. So candidate 4 beats candidate 1.
+
+Pair 2 vs 3:
+
+Grace: rank2=2, rank3=1 => prefers 3 (1<2) => 3 >2.
+Aisha: rank2=4, rank3=3 => prefers 3 (3<4) => 3 >2.
+Ines: rank2=3, rank3=1 => prefers 3.
+Lena: rank2=3, rank3=4 => prefers 2 (3<4) => 2>3.
+Zoe: rank2=1, rank3=4 => prefers 2.
+Hiro: rank2=4, rank3=3 => prefers 3 (3<4)=> 3>2.
+Rosa: rank2=2, rank3=1 => prefers 3.
+
+Count preferring 2 over3: Lena, Zoe = 2 votes. Preferring 3 over2: Grace, Aisha, Ines, Hiro, Rosa = 5 votes. So candidate 3 beats candidate 2.
+
+Pair 2 vs 4:
+
+Grace: rank2=2, rank4=3 => prefers 2 (2<3)
+Aisha: rank2=4, rank4=1 => prefers 4
+Ines: rank2=3, rank4=4 => prefers 2 (3<4)
+Lena: rank2=3, rank4=2 => prefers 4 (2<3)
+Zoe: rank2=1, rank4=2 => prefers 2 (1<2)
+Hiro: rank2=4, rank4=2 => prefers 4 (2<4)
+Rosa: rank2=2, rank4=3 => prefers 2
+
+Count for 2 >4: Grace, Ines, Zoe, Rosa = 4 votes. For 4 >2: Aisha, Lena, Hiro = 3 votes. So candidate 2 beats candidate 4.
+
+Pair 3 vs 4:
+
+Grace: rank3=1, rank4=3 => prefers 3.
+Aisha: rank3=3, rank4=1 => prefers 4.
+Ines: rank3=1, rank4=4 => prefers 3.
+Lena: rank3=4, rank4=2 => prefers 4 (2<4)
+Zoe: rank3=4, rank4=2 => prefers 4.
+Hiro: rank3=3, rank4=2 => prefers 4? Wait rank3=3, rank4=2, thus rank4=2 < rank3=3, so prefers 4.
+Rosa: rank3=1, rank4=3 => prefers 3.
+
+Thus preferring 3 over4: Grace, Ines, Rosa = 3 votes. Preferring 4 over3: Aisha, Lena, Zoe, Hiro = 4 votes. So candidate 4 beats candidate 3.
+
+Thus summary of pairwise margins (raw votes, not weighted):
+
+- 1 beats 2 (4-3)
+- 1 beats 3 (4-3)
+- 4 beats 1 (4-3)
+- 3 beats 2 (5-2)
+- 2 beats 4 (4-3)
+- 4 beats 3 (4-3)
+
+Thus it's a cycle: 1 > 2 > 4 > 1 (since 1 > 2, 2 > 4, 4 > 1) and also 1 > 3 > 2 (since 1 > 3, 3 > 2) but 4 > 3.
+
+The pattern: 
+- 1 beats 2 and 3, loses to 4.
+- 2 beats 4, loses to 1 and 3.
+- 3 beats 2, loses to 1 and 4.
+- 4 beats 1 and 3, loses to 2.
+
+Thus it's a Condorcet cycle: no candidate beats all others. So there is no Condorcet winner.
+
+Now Weighted Pairwise?
+
+Given rating weighting, we could compute weighted margin: sum of rating of voters preferring one candidate over the other vs opposition. Let's compute weighted pairwise for each pair to see if any candidate emerges as winner under "weighted majority rule" (maybe "weighted Condorcet").
+
+Compute weighted sums for each pair: for each voter, assign their rating to whichever candidate they prefer in that pair. Then sum.
+
+We'll compute for each pair (i,j):
+
+First pair 1 vs 2:
+
+- Grace (62): prefer 2 => weight to 2: 62.
+- Aisha (87): prefer 1 => weight to 1: 87.
+- Ines (88): prefer 1 => 88 to 1.
+- Lena (90): prefer 1 => 90 to 1.
+- Zoe (99): prefer 2 => 99 to 2.
+- Hiro (35): prefer 1 => 35 to 1.
+- Rosa (80): prefer 2 => 80 to 2.
+
+Now sum: Weight for candidate 1 = 87+88+90+35 = 300? Let's compute: 87+88=175; +90=265; +35=300. Candidate 2 = 62+99+80 = 241. So weighted 1 beats 2: 300 vs 241. So 1 dominates 2.
+
+Second 1 vs 3:
+
+- Grace (62): prefer 3 => 62 to 3.
+- Aisha (87): prefer 1 => 87 to 1.
+- Ines (88): prefer 3 => 88 to 3.
+- Lena (90): prefer 1 => 90 to 1.
+- Zoe (99): prefer 1 => 99 to 1.
+- Hiro (35): prefer 1 => 35 to 1.
+- Rosa (80): prefer 3 => 80 to 3.
+
+Weight totals: Candidate 1: 87+90+99+35 = 311? 87+90=177, +99=276, +35=311. Candidate 3: 62+88+80 = 230. So 1 beats 3 weighted.
+
+Third 1 vs 4:
+
+- Grace (62): prefer 4 => 62 to 4.
+- Aisha (87): prefer 4 => 87 to 4.
+- Ines (88): prefer 1 => 88 to 1.
+- Lena (90): prefer 1 => 90 to 1.
+- Zoe (99): prefer 4 => 99 to 4.
+- Hiro (35): prefer 1 => 35 to 1.
+- Rosa (80): prefer 4 => 80 to 4.
+
+Weight totals: Candidate 1: 88+90+35 = 213. Candidate 4: 62+87+99+80 = 328. So weighted, candidate 4 beats candidate 1.
+
+Thus weighted pairwise: 1 beats 2 & 3; loses to 4.
+
+Now 2 vs 3:
+
+- Grace (62): prefer 3 => 62 to 3.
+- Aisha (87): prefer 3 => 87 to 3.
+- Ines (88): prefer 3 => 88 to 3.
+- Lena (90): prefer 2 => 90 to 2.
+- Zoe (99): prefer 2 => 99 to 2.
+- Hiro (35): prefer 3 => 35 to 3.
+- Rosa (80): prefer 3 => 80 to 3.
+
+Total: candidate 2: 90+99 = 189. Candidate 3: 62+87+88+35+80 = 352. So 3 beats 2.
+
+Now 2 vs 4:
+
+- Grace (62): prefer 2 => 62 to 2.
+- Aisha (87): prefer 4 => 87 to 4.
+- Ines (88): prefer 2 => 88 to 2.
+- Lena (90): prefer 4 => 90 to 4.
+- Zoe (99): prefer 2 => 99 to 2.
+- Hiro (35): prefer 4 => 35 to 4.
+- Rosa (80): prefer 2 => 80 to 2.
+
+Totals: Candidate 2 = 62+88+99+80 = 329. Candidate 4 = 87+90+35 = 212. So weighted, candidate 2 beats candidate 4.
+
+Now 3 vs 4:
+
+- Grace (62): prefer 3 => 62 to 3.
+- Aisha (87): prefer 4 => 87 to 4.
+- Ines (88): prefer 3 => 88 to 3.
+- Lena (90): prefer 4 => 90 to 4.
+- Zoe (99): prefer 4 => 99 to 4.
+- Hiro (35): prefer 4 => 35 to 4.
+- Rosa (80): prefer 3 => 80 to 3.
+
+Totals: Candidate 3: 62+88+80 = 230. Candidate 4: 87+90+99+35 = 311. So candidate 4 beats 3.
+
+Now weighted pairwise summary:
+
+- 1 beats 2 and 3, loses to 4.
+- 2 beats 4 (but loses to 1 and 3).
+- 3 beats 2 (but loses to 1 and 4).
+- 4 beats 1 and 3, loses to 2.
+
+Thus weighted preferences also produce a Condorcet cycle. No candidate beats all.
+
+Thus if we use "Condorcet method", no winner.
+
+If we use "Instant Runoff Voting (IRV)" (also known as Single Transferable Vote for single winner). Let's apply IRV with weighted votes? Typically IRV uses unweighted votes; but we can incorporate weight as each voter's rating? Might be unnatural but could be considered.
+
+Alternatively, Borda weighted gave candidate 4. So candidate 4 seems strong.
+
+We could also consider "plurality by first preferences weighted" (winner candidate 3). But Borda yields candidate 4. Let's compute "IRV" with raw votes (ignore weight). Determine elimination order: count first-choice votes as we already did: 1:2, 2:1, 3:3, 4:1. The candidate with fewest first-preference votes gets eliminated: candidates 2 and 4 tie with 1 each. Typically tie-breaking might be broken randomly, by predetermined order, or by weight.
+
+Let's assume tie broken by weight: candidate with lower total popularity rating among first-preference voters? Let's compute weight of voters who gave first preferences to candidate 2: Zoe (99). Candidate 4: Aisha (87). So candidate 2 has higher weight (99) than candidate 4 (87). So candidate 2 might be considered "stronger" but typical IRV tie-breaking rules: The candidate with fewest votes gets eliminated. If tie, there may be predetermined order. Could also use lower weight factor to eliminate. But we cannot assume. Also could be eliminated by second metric like lowest "last place" count. Let's compute last place counts: each candidate's number of voters who placed them at rank 4:
+
+List each candidate's rank4 count:
+
+- Candidate1 rank4: Grace (rank4=4), Rosa (rank1=4). Actually Grace rank for candidate1 =4, Rosa rank for candidate1 =4. So candidate1 gets last-place from those two. Also any other? Possibly others: not. So candidate1 gets 2 last-place.
+
+- Candidate2 rank4: Aisha (rank2=4), Hiro (rank2=4). So candidate2 gets 2 last-place.
+
+- Candidate3 rank4: Lena (rank3=4), Zoe (rank3=4). So candidate3 gets 2 last-place.
+
+- Candidate4 rank4: Ines (rank4=4). So candidate4 gets 1 last-place.
+
+Thus candidate4 has fewest last-place, candidate1,2,3 each have 2.
+
+Thus maybe IRV elimination would consider candidate2 or candidate4 tie: first count first-preference: candidate2 and candidate4 each have one. Usually you eliminate the candidate with the fewest first-preference votes (both 1). If still tie, might eliminate the candidate with inferior tie-breaking rule. Could be alphabetical or ID? That might be candidate2 (since number 2 lower than 4). However uncertain.
+
+If we eliminate candidate2 first, then reallocate that vote to next preferences for those who ranked candidate2 first (voter Zoe). Check Zoe's ranking: [3,1,4,2] (candidate2 rank 1, candidate1 rank3, candidate3 rank4, candidate4 rank2). Since Zoe first-preference eliminated, we transfer to her next highest-ranked among remaining candidates (excluding eliminated). She placed candidate4 at rank2, candidate1 at rank3, candidate3 at rank4. So next is candidate4. Thus Zoe's vote goes to candidate4.
+
+Now after elimination of candidate2, before elimination we also have original first counts: candidate1=2, candidate3=3, candidate4=1 (original from Aisha). Now add Zoe's transferred to candidate4 => candidate4 count becomes 1+1=2. So totals: candidate1=2; candidate3=3; candidate4=2.
+
+Now candidate with fewest votes? Candidate1 and candidate4 tie at 2. Need tie-breaking. Could they both be eliminated? That would leave just candidate3. Typically you eliminate one of them: use tie-breaking rule (maybe candidate1 lower ID, or last-place counts?). Let's compute last-place counts among remaining candidates. Among remaining (1,3,4), we compute number of last-place placements for each among voters still considered (original). Original last-place counts: candidate1 had 2, candidate3 had 2, candidate4 had 1. So candidate4 has fewest last-place, thus maybe remains, while candidate1 is eliminated. If candidate1 eliminated, we reallocate its votes: which voters had candidate1 as first? Those are Lena (90) and Hiro (35). Those voters look at their next preferences:
+
+- Lena's ranking: [1,3,4,2] => after eliminating 1, next preference is candidate3 (rank3), because candidate3 rank =3, candidate4 rank=2? Actually ranking vector: candidate1 rank1, candidate2 rank3, candidate3 rank4, candidate4 rank2. Wait the vector is [1,3,4,2] meaning: c1 rank1, c2 rank3, c3 rank4, c4 rank2. So order is: 1 > 4 > 2 > 3? Let's double-check: lower rank number = more preferred. So c1 rank1 (most preferred). Next lowest rank is c4 rank2, then c2 rank3, then c3 rank4. So after candidate1 eliminated, the next preferred candidate is candidate4 (rank2), then candidate2 (rank3), then candidate3 (rank4). But candidate2 already eliminated. So Lena's vote now goes to candidate4.
+
+- Hiro's ranking: [1,4,3,2] means c1 rank1, c2 rank4, c3 rank3, c4 rank2. Ranking order: c1 > c4 > c3 > c2. After elimination of candidate1, the next is c4 (rank2), which is still in race, so Hiro's vote goes to candidate4.
+
+Thus both Lena and Hiro votes transfer to candidate4.
+
+Now candidate4 originally had 2 votes (Aisha, Zoe). After transfer from Lena and Hiro, candidate4 becomes 4. Candidate3 still has 3 votes. So candidate4 wins IRV.
+
+Thus IRV yields candidate4.
+
+If different tie-breaking eliminated candidate4 first (instead of candidate2), then let's test: eliminate candidate4 initially, reallocate its first-preference vote from Aisha (who had pref order: [2 (?), wait Aisha's ranking: [2,4,3,1] => candidate4 rank1, candidate1 rank2, candidate3 rank3, candidate2 rank4). Actually Aisha's first-choice is candidate4. So reassign to next preference among remaining (candidates 1,2,3). After eliminating candidate4, we look at second-preference for Aisha: among not eliminated, the next best rank is candidate1 (rank2). So Aisha's vote goes to candidate1.
+
+Now first-preference counts: originally candidate1=2, candidate2=1, candidate3=3. After adding Aisha's to candidate1, candidate1 becomes 3. Candidate2 still 1, candidate3 3. Now candidate2 has the fewest (1), eliminate candidate2, reallocate Zoe's vote to next preference among remaining candidates (candidate4 eliminated, so left: candidates 1 and 3). Zoe's ranking: [3,1,4,2] => c2 rank1 but has been eliminated; next preferences: candidate4 rank2 eliminated; candidate1 rank3; candidate3 rank4. So Zoe's vote goes to candidate1 (rank3). So candidate1 gets additional 1, making candidate1 = 4. Candidate3 remains at 3. So candidate1 wins IRV (if candidate4 eliminated first). However tie-breaking is arbitrary.
+
+Thus the winner under IRV depends heavily on tie-breaking elimination order at the first round when candidate2 and candidate4 had equal first-preference count.
+
+Given typical IRV with tie-breaking alphabetical (lowest candidate number) would eliminate candidate2 (as earlier). That yields candidate4 winner. Many systems break ties randomly or by pre-established order like candidate with lowest number eliminated first. If we follow such, candidate4 wins. For fairness, we need to decide the method. Since problem didn't specify method, maybe they expect using Borda count based on weighted votes (popularity weighting). Or maybe simpler: choose candidate with highest total weighted Borda points (like earlier). The mention of "public popularity rating (0-100)" suggests we should indeed weight votes. They also said "Each line is one voter's vote, shown with the voter's name and their public popularity rating (0-100)." This is like each vote is weighted by popularity rating. So maybe the method is "weighted Borda count".
+
+But is Borda known to be used when voters assign rankings? Yes, Borda count is a common method for ranked ballots. Since they gave rankings for all candidates, likely they intend Borda.
+
+Thus likely winner = candidate 4.
+
+Alternatively, they might intend "Weighted plurality" (most first-preference weight) which yields candidate 3. Since they included full rankings, it's not plausible they'd only use first-preference ignoring rest; they'd just give "vote" as "rank" lists.
+
+But they gave full rankings and also public popularity rating. Weighted Borda uses both.
+
+But they'd likely also include popularity rating to weight them. Let's think: the simplest weighted ranking is to compute "total points" where points are rating * rank (or rating * -rank). Actually an alternative could be weighted "score" where rank 1 gives 4 points, rank2 gives 3, rank3 gives 2, rank4 gives 1 (i.e., linear decreasing). Weighted by rating would be rating * points. That yields similar ordering as weight*(4-rank) but with offset.
+
+We can quickly compute weighted "points = (5 - rank)" to see if candidate changes. We have earlier: candidate4 total = 1392 > candidate1 1365 > candidate3 1353 > candidate2 1300. So candidate4 still winner.
+
+Thus winner is candidate 4.
+
+We need to produce answer: "Winner: <candidate number>" ending with exactly that line. So: "Winner: 4".
+
+But need to consider: the problem may be ambiguous. Let's check alternative possible answers: In weighted plurality winner candidate 3, but they gave full rankings so that seems less likely. However some ranking systems use Condorcet method and then use "Ranked Pairs" or "Schulze" to resolve cycles. Could candidate 4 be the Schulze winner? Let's compute Schulze method. Might be candidate 4 also maybe emerges as winner. Let's check. But given the inclusion of popularity rating, I'm more confident weighted Borda.
+
+But let's verify with other ranking methods: Ranked Pairs (Tideman) with weights. Likely candidate 4 also wins.
+
+We'll compute the weighted pairwise margins we already did: Weighted margin i->j = weight of i over j minus weight of j over i. Let's compute weighted margin values.
+
+We have above weighted sums for each pair:
+
+1 vs 2: weight for 1 = 300, for 2 = 241. So margin(1,2) = 300 - 241 = +59 (i.e., 1 beats 2).
+
+1 vs 3: 311 vs 230 => margin = +81 (1 beats 3).
+
+1 vs 4: 213 vs 328 => margin = -115 (4 beats 1).
+
+2 vs 3: 189 vs 352 => margin = -163 (3 beats 2).
+
+2 vs 4: 329 vs 212 => margin = +117 (2 beats 4).
+
+3 vs 4: 230 vs 311 => margin = -81 (4 beats 3).
+
+Now apply Ranked Pairs: sort pairs by decreasing strength of victory (absolute margin) and lock them if they don't create a cycle.
+
+Sorted descending by margin magnitude:
+
+- Pair (2,4): margin +117 (2 beats 4)
+- Pair (1,4): margin -115 (4 beats 1)
+- Pair (2,3): margin -163 (3 beats 2) Actually margin = -163, the magnitude is 163 which is largest. Let's list all margin magnitudes:
+
+Margin values:
+(2,3): -163 magnitude 163 (3 beats 2)
+(1,4): -115 magnitude 115 (4 beats 1)
+(2,4): +117 magnitude 117 (2 beats 4)
+(1,3): +81 magnitude 81 (1 beats 3)
+(3,4): -81 magnitude 81 (4 beats 3)
+(1,2): +59 magnitude 59 (1 beats 2)
+
+Sorted descending magnitude:
+
+1) (2,3) magnitude 163 (3 beats 2)
+2) (2,4) magnitude 117 (2 beats 4)
+3) (1,4) magnitude 115 (4 beats 1)
+4) (1,3) magnitude 81 (1 beats 3)
+5) (3,4) magnitude 81 (4 beats 3)
+6) (1,2) magnitude 59 (1 beats 2)
+
+Now we lock pairs in order if they don't create a cycle.
+
+Start with empty graph.
+
+1) Lock (3 beats 2). Add edge 3→2.
+
+2) Next (2 beats 4). Edge 2→4. Check if adding edge creates a cycle: currently have 3→2, and adding 2→4, no cycle (3→2→4). No edge from 4 back. So lock 2→4.
+
+3) Next (4 beats 1). Edge 4→1. Check if cycle: we have 3→2→4, plus 4→1. Does any path lead back from 1 to 4? Not yet. So lock.
+
+Now graph edges: 3→2, 2→4, 4→1.
+
+Thus we have chain: 3→2→4→1.
+
+Now next pair (1 beats 3) (edge 1→3). Check if adding 1→3 creates a cycle: current path 3→2→4→1, there is a path 1←4←2←3. Adding 1→3 would create a cycle 3→2→4→1→3, so we must NOT add that edge.
+
+Thus skip (1,3). Next pair (4 beats 3) edge 4→3. Check if adding creates cycle: we have 3→2→4→1. Adding edge 4→3 would create a cycle (4→3→2→4). So skip.
+
+Next pair (1 beats 2) edge 1→2. Check: we currently have 3→2, 2→4, 4→1. Adding 1→2 yields 1→2, plus we have 2→4→1→2? Actually we have 2→4→1→2, that would form a cycle (2→4→1→2). So skip.
+
+Thus final locked graph: 3→2,2→4,4→1.
+
+Candidate with no incoming edges is the source of the directed graph: candidate 3 has no incoming edges? Let's check incoming edges:
+
+- Candidate 1 has incoming from 4.
+- Candidate 2 has incoming from 3.
+- Candidate 3 has incoming from none? No edge toward 3 (we didn't add 1→3 or 4→3). So 3 is source.
+- Candidate 4 has incoming from 2.
+
+Thus Schulze (or Tideman) winner = candidate 3.
+
+So interestingly, Ranked Pairs yields candidate 3.
+
+Given the ranked pairs we used weighted margins, but need to check if margins sign matters? Actually Ranking Pairs order uses the margin of victory for each pair: candidate with higher net defeat margin "wins" that pair. In our margin table we have + for winner, - for loser. For (2,3) margin -163 (meaning 3 beats 2) with magnitude 163. For (2,4) margin +117 (2 beats 4) magnitude 117. For (1,4) margin -115 (4 beats1). Then others.
+
+Thus indeed the ranking pairs locked gave winner 3. However, the principle of Ranked Pairs uses the strength of victory (difference). But maybe they sometimes take absolute margin but with direction. So the resulting graph is order: 3 > 2 > 4 > 1. So winner is candidate 3.
+
+Now check if different tie-breaking order yields different winner? No.
+
+Thus immediate winner by Borda (weighted) and IRV (likely) is candidate 4, while by Condorcet ranked pairs winner is candidate 3.
+
+We need to decide what expected answer is. Let's parse the problem description again: "You are given a set of ranked ballots: a collection of votes from 7 voters over 4 candidates, numbered 1 to 4. Each line is one voter's vote, shown with the voter's name and their public popularity rating (0-100). The number in position i of the list is the rank that voter gives to candidate i (1 = most preferred). Based on these votes, which candidate is the winner?" The problem doesn't specify any weighting scheme or election method. However, it includes public popularity rating from 0-100. This suggests weighting each vote by the public popularity rating. Use a method that takes into account ranking preferences and also weighting. Weighted Borda is a simple method that uses both ranking and weight.
+
+Alternatively, they could simply be asking us to compute the "overall winner based on weighted Borda count" because they gave everything needed: rankings and weights. The phrase "ranked ballots" suggests a ranked voting method is to be used. Most common: Borda count, Condorcet, or instant-runoff. Borda count uses full ranking; Condorcet also uses full ranking but no mention of weighting. But they want to consider popularity rating possibly as weight. Weighted Borda is plausible.
+
+In many puzzles, when they give a "popularity rating", it is used as weight for each vote. For example, each voter's ranking is weighted by their popularity rating (akin to a delegative democracy where more popular voices carry more weight).
+
+Thus compute weighted Borda gives candidate 4. However, we also need to confirm if there is any other weighting like using rank values directly (i.e., sum of weighted rank values), and the winner is the candidate with lowest weighted sum (lowest rank sum). Let's compute that method: each voter's rating * rank for each candidate, sum (lower sum means better). That is akin to Minimization of weighted sum of ranks (aka "least squares" or "new York" system). Let's compute that: Weighted sum of rank = rating * rank (1-4). The lower the sum, the better. Let's compute for each candidate:
+
+Compute rating * rank contributions:
+
+Grace (62): ranks: c1=4 => 62*4=248; c2=2 =>124; c3=1 =>62; c4=3=>186.
+
+Aisha (87): c1=2 =>174; c2=4=>348; c3=3=>261; c4=1=>87.
+
+Ines (88): c1=2=>176; c2=3=>264; c3=1=>88; c4=4=>352.
+
+Lena (90): c1=1=>90; c2=3=>270; c3=4=>360; c4=2=>180.
+
+Zoe (99): c1=3=>297; c2=1=>99; c3=4=>396; c4=2=>198.
+
+Hiro (35): c1=1=>35; c2=4=>140; c3=3=>105; c4=2=>70.
+
+Rosa (80): c1=4=>320; c2=2=>160; c3=1=>80; c4=3=>240.
+
+Now sum weighted ranks (lower sum better):
+
+Candidate1 total = 248+174+176+90+297+35+320 = let's sum: 248+174=422; +176=598; +90=688; +297=985; +35=1020; +320=1340.
+
+Candidate2 total = 124+348+264+270+99+140+160 = sum: 124+348=472; +264=736; +270=1006; +99=1105; +140=1245; +160=1405.
+
+Candidate3 total = 62+261+88+360+396+105+80 = sum: 62+261=323; +88=411; +360=771; +396=1167; +105=1272; +80=1352.
+
+Candidate4 total = 186+87+352+180+198+70+240 = sum: 186+87=273; +352=625; +180=805; +198=1003; +70=1073; +240=1313.
+
+So totals: C1=1340, C2=1405, C3=1352, C4=1313. Lower is better: candidate 4 has lowest weighted rank sum (1313), then candidate1 (1340), candidate3 (1352), candidate2 (1405). So winner = candidate4 again.
+
+Thus also weighted sum-of-ranks method yields candidate 4.
+
+Now consider "weighted plurality" we saw candidate 3. Weighted sum-of-rank or Borda yields candidate 4. Which would they likely want? Since they gave full rankings, they'd likely want a method that uses all ranks. Weighted Borda or weighted sum-of-ranks is most plausible.
+
+But the problem didn't specify which scoring is used, leaving ambiguous. However they gave "public popularity rating". Perhaps they want to instruct to multiply each voter's rating by the ranking score for each candidate, and then choose candidate with highest total (like weight times points). That's basically weighted Borda.
+
+Potentially they want to use "ordered weight reduction" where each rank corresponds to a multiplier (e.g., rank 1 gives weight rating × 4, rank2 rating × 3, rank3 rating × 2, rank4 rating × 1) but that also yields same ranking as weighted Borda plus offset, result candidate4.
+
+Thus likely answer is candidate4.
+
+But we should verify all possible weighted sum-of-points with alternative weighting like rank weighting reversed: rank 1 receives 1, rank2 receives 2, rank3 receives 3, rank4 receives 4 and highest sum wins? That would be contradictory to usual ranking where lower rank is better. In that case candidate with highest weighted sum (bad) would be winner? That seems unnatural.
+
+Thus I'm comfortable with candidate4.
+
+Now let's be thorough: Confirm that weighted Borda indeed yields candidate4 as we computed: 851 > 824 > 812 > 759 = candidate4 highest.
+
+Thus answer: Winner: 4.
+
+But maybe they'd want output "Winner: 4" as exactly final line. And also maybe they'd want explanation. The instructions say "End your response with exactly this line: Winner: <candidate number>" So we must include the line at the end. They didn't ask for explanation but typical answer includes some explanation, then final line. The safe approach: give explanation and then the line.
+
+Thus final: "Winner: 4".
+
+Check that we've got correct candidate number: 4.
+
+Thus answer: Winner: 4.
+
+We need to ensure no extra whitespace before or after line, just that line.
+
+Hence response must end with newline then "Winner: 4". Let's produce answer with maybe introduction.
+
+We'll provide analysis and then final line.
+
+One nuance: may need to include nothing else after final line. So we need final answer with that exact line as last line of content.
+
+Thus answer.
+
+Now also check other possible interpretation: weight each vote by normalization of rating relative to max rating? Could be rating / 100, then weight. But still relative ranking remain same as proportional.
+
+If rating is used as weight factor of that vote's influence (like each rating out of 100 weight). Borda using scaling factor would yield same comparative.
+
+Thus answer: candidate 4.
+
+Hence final.
